@@ -12,9 +12,9 @@ Cache column = Cloudflare edge behavior (configured as cache rules, see docs/ope
 | Route | Method | Phase gate | Cache | Notes |
 |---|---|---|---|---|
 | `/` | GET | all | 60 s | Single long page like the prototype: hero (3D), about, zones, schedule, prizes, rules, FAQ, sponsors, footer. Section anchors match the nav (`#tournaments` …). CTA buttons change per phase (vote / register / bracket). No forms. |
-| `/vote/` | GET | vote | **BYPASS** | Ballot form + Turnstile widget + published counting rules. Outside the window: static "closed" message (safe to render, still bypass). |
-| `/vote/` | POST | vote | BYPASS | Casts the ballot. Sets/reads the signed voter-token cookie. Rate-limited at edge + app. |
-| `/vote/done/` | GET | vote+ | BYPASS | Confirmation ("تم تسجيل صوتك"). After close: totals page (counted + held) per docs/voting.md. |
+| `/vote/` | GET | vote (shown in every phase) | **BYPASS** | In the vote window: ballot form + Turnstile widget + published counting rules. Before it opens: the closed page (PHASE-SOON). After it closes: the same totals page as `/vote/results/`. |
+| `/vote/` | POST | vote | BYPASS | Casts the ballot and answers on the same URL with the confirmation (VOTE-DONE) or the already-voted notice (VOTE-DUP) — there is no separate done page. Sets/reads the signed voter-token cookie. Rate-limited at edge + app. |
+| `/vote/results/` | GET | after vote closes | BYPASS | Totals page (counted votes per game + counted/held totals, docs/voting.md). Before or during the vote: the closed page — the live tally stays hidden. |
 | `/register/` | GET | registration | BYPASS | Game chooser with live seats-left (server-rendered; indicative). |
 | `/register/<game-slug>/` | GET/POST | registration **and a complete privacy notice** (core/privacy.py) | BYPASS | Turnstile widget; POST verified server-side (fail or outage → rejected, retry) and rate-limited at edge + app (registration/abuse.py → 429). The registration form; on success redirect to the manage page and show the manage link prominently (REG-SAVE-LINK). If an email was provided, the manage link is also queued to it via the outbox (REG-LINK-EMAILED); email remains optional. |
 | `/r/<manage_token>/` | GET | registration..event | BYPASS | Player status page: game, confirmed/waitlist position, schedule of their matches. Links to the badge when CONFIRMED. |
@@ -30,7 +30,7 @@ Cache column = Cloudflare edge behavior (configured as cache rules, see docs/ope
 | `/privacy/` | GET | all | 60 s | Privacy notice (DEC-08, PDPL). Static content from core/content.py (PRIVACY_*). Linked from the registration consent checkbox (new tab), the vote page and the footer. No forms. Must be final before G2. |
 | `/credits/` | GET | all | 1 h | Licence notices for third-party assets (CC BY 4.0 hero model). Linked from the hero's "3D INTERACTIVE SCENE" badge. English legal text. No forms. |
 
-Phase-gated POST outside its window → 403 with the Arabic closed message. GET → closed-state
+Phase-gated POST outside its window → 403 with the Arabic closed message (the same themed page as the GET, status 403, no-store). GET → closed-state
 page. Both enforced in the view via `current_phase()`, regardless of what links exist.
 
 ## Static assets
