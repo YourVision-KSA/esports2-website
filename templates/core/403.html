@@ -1,4 +1,12 @@
 {% extends "base.html" %}
+{% comment %}Permission denied. Identical for every visitor (the view only tells staff paths from
+public ones), so it holds no per-visitor data.{% endcomment %}
 {% block content %}
-<div class="wrap closed-box"><h2>{{ content.ERR_RETRY }}</h2></div>
+<div class="wrap closed-box">
+  <h2>{{ content.ERR_403 }}</h2>
+  <p style="padding-block-start: 14px;">
+    {% if is_staff_path %}<a href="/staff/">{{ content.ERR_BACK_STAFF }} ←</a>
+    {% else %}<a href="/">{{ content.SITE_NAME }} ←</a>{% endif %}
+  </p>
+</div>
 {% endblock %}

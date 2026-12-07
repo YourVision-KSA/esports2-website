@@ -344,5 +344,15 @@ CONTENT = {
     # System / errors (all DRAFT) --------------------------------------------
     "ERR_RETRY": "حدث خطأ مؤقت — يُرجى المحاولة مرة أخرى",
     "ERR_404": "الصفحة غير موجودة",
+    # DRAFT — needs owner review (rehearsal 2026-12-07): expired form page, permission denied,
+    # phone format, bye label, copy button
+    "ERR_CSRF": "انتهت صلاحية الصفحة. أعد تحميلها ثم حاول مرة أخرى.",
+    "ERR_RELOAD": "إعادة تحميل الصفحة",
+    "ERR_403": "ليست لديك صلاحية لفتح هذه الصفحة",
+    "ERR_BACK_STAFF": "العودة إلى لوحة الإدارة",
+    "ERR_PHONE_INVALID": "أدخل رقم جوال سعودي صحيحًا، مثل 0512345678",
+    "MATCH_BYE": "تأهّل مباشر",
+    "REG_COPY_LINK": "نسخ الرابط",
+    "REG_LINK_COPIED": "تم نسخ الرابط",
     "PHASE_SOON": "قريبًا — تابعونا",
 }

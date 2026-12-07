@@ -48,7 +48,15 @@ def _arabic_errors(field: forms.Field) -> forms.Field:
 
 class RegistrationForm(forms.Form):
     full_name = forms.CharField(max_length=120, label=CONTENT["REG_FIELD_NAME"])
-    phone = forms.CharField(max_length=20, label=CONTENT["REG_FIELD_PHONE"])
+    # type=tel + inputmode/autocomplete: numeric keypad and autofill on phones.
+    # dir="ltr": digits and "+" read left-to-right even inside the RTL form.
+    phone = forms.CharField(
+        max_length=20,
+        label=CONTENT["REG_FIELD_PHONE"],
+        widget=forms.TextInput(
+            attrs={"type": "tel", "inputmode": "tel", "dir": "ltr", "autocomplete": "tel"}
+        ),
+    )
     email = forms.EmailField(required=False, label=CONTENT["REG_FIELD_EMAIL"])
     game_player_id = forms.CharField(max_length=80)  # label set per game in the view
     consent = forms.BooleanField(label=CONTENT["REG_CONSENT"])
@@ -71,4 +79,6 @@ class RegistrationForm(forms.Form):
         try:
             return normalize_phone(self.cleaned_data["phone"])
         except ValidationError:
-            raise ValidationError(CONTENT["ERR_RETRY"]) from None
+            # A phone-specific message, attached to the phone field (shown under it), so the
+            # player knows which field is wrong and what format is expected.
+            raise ValidationError(CONTENT["ERR_PHONE_INVALID"]) from None

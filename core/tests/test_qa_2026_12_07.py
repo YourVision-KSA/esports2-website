@@ -77,10 +77,11 @@ def test_null_character_error_is_arabic(client, game, phase_registration):
     assert CONTENT["ERR_INVALID_VALUE"] in body
 
 
-def test_bad_phone_keeps_the_existing_arabic_message(client, game, phase_registration):
+def test_bad_phone_gets_the_arabic_phone_message(client, game, phase_registration):
     body = client.post(f"/register/{game.slug}/", {**VALID, "phone": "12"}).content.decode()
     _no_english(body)
-    assert CONTENT["ERR_RETRY"] in body
+    # was the generic ERR_RETRY until the 2026-12-07 rehearsal (see test_rehearsal_2026_12_07)
+    assert CONTENT["ERR_PHONE_INVALID"] in body
 
 
 # ---------------------------------------------------------------- finding 2

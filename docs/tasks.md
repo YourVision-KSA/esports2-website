@@ -147,6 +147,12 @@ Order agreed — code work that did NOT wait on owner decisions:
       32 corrected (privacy-notice accuracy on cookies/Turnstile, door labels now cover player
       badges, number–noun grammar, terminology), 11 need owner facts. Still DRAFT — the owner
       approves. Owner decision pack (Arabic): https://claude.ai/artifact/5ncEvLnswGaHoFvnfi67Vb
+- [x] **Browser dress-rehearsal fixes** (2026-12-07, 11 findings): badge name colour; Arabic CSRF
+      failure page; honest 403 page with a way back; phase-aware home CTAs; vote count message
+      keeps ticks; phone-specific error + tel input; byes labelled «تأهّل مباشر»; waitlist icon;
+      Turnstile gated on the vote page; copy button for the manage link. 8 new DRAFT strings in
+      `docs/content-ar.md` (ERR-CSRF, ERR-RELOAD, ERR-403, ERR-BACK-STAFF, ERR-PHONE-INVALID,
+      MATCH-BYE, REG-COPY-LINK, REG-LINK-COPIED) await owner review.
 - [x] Dependabot 2026-12-07: merged ruff 0.17.6 (#29) and sharp 0.35.6 (#30); vite 8 (#31),
       node 26 (#23), python 3.15 (#15) still held until after the event.
 

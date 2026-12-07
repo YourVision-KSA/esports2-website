@@ -34,6 +34,11 @@ class Cell:
     placeholder1: str  # shown while player1 is unknown ("فائز م1" or "—")
     placeholder2: str
     void: bool = False  # can never have a player (under-filled draw): dimmed, never playable
+    # A bye: one side can NEVER be filled (no player was dealt to it, or its feeder match is
+    # void), so the lone player goes through without playing. Shown as "تأهّل مباشر" instead
+    # of "انسحاب", which means a real forfeit. Structural (does not depend on the status), so
+    # the live-update script can keep the label right.
+    bye: bool = False
 
     @property
     def key(self) -> str:
@@ -63,8 +68,21 @@ def build(matches: list[Match]) -> list[Column]:
             n = match_number(src.round, src.slot)
             return CONTENT["WINNER_OF"].replace("{n}", str(n))
 
+        def never_filled(slot: int) -> bool:
+            src = feeders.get((m.pk, slot))
+            return src is None or src.pk in void
+
+        if m.pk in void:
+            bye = False
+        elif m.round == 1:
+            bye = (m.player1_id is None) != (m.player2_id is None)  # exactly one player dealt
+        else:
+            bye = never_filled(1) or never_filled(2)
+
         n = match_number(m.round, m.slot)
-        return Cell(m, n, CONTENT["MATCH_NO"].replace("{n}", str(n)), ph(1), ph(2), m.pk in void)
+        return Cell(
+            m, n, CONTENT["MATCH_NO"].replace("{n}", str(n)), ph(1), ph(2), m.pk in void, bye
+        )
 
     def column(round_: int, side: str, slots: range) -> Column:
         cells = [cell(by_key[(round_, s)]) for s in slots if (round_, s) in by_key]

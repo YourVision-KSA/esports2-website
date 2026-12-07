@@ -15,7 +15,12 @@
 
   <form method="post" class="panel">
     {% csrf_token %}
-    {{ form.as_p }}
+    {{ form.non_field_errors }}
+    {# Fields written out (not form.as_p) so each error sits UNDER its own field, not above the #}
+    {# label where it reads like it belongs to the field before. #}
+    {% for field in form %}
+    <div class="field">{{ field.label_tag }} {{ field }}{{ field.errors }}</div>
+    {% endfor %}
     {% if turnstile_site_key %}
     <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
