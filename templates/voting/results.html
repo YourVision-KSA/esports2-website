@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ content.VOTE_RESULTS_TITLE }}{% endblock %}
 {% block funnel_tag %}RESULTS{% endblock %}
 {% block content %}
@@ -15,8 +16,7 @@
     </table>
   </div>
   <p style="font-size: 14px; color: var(--muted);">
-    {{ content.VOTE_RESULTS_NOTE|cut:"{counted}"|cut:"{held}" }}
-    <span class="num" dir="ltr">{{ tally.counted }} / {{ tally.held }}</span>
+    {% fill content.VOTE_RESULTS_NOTE counted=tally.counted held=tally.held wrap='<span class="num" dir="ltr">%s</span>' %}
   </p>
 </div>
 {% endblock %}

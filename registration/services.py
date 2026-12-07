@@ -89,6 +89,20 @@ def register(
     return registration, raw_token
 
 
+def _status_ar(registration: Registration) -> str:
+    """Arabic status word for the email (get_status_display() is English). Every status is
+    mapped: the email is sent at sign-up AND when staff regenerate a lost manage link, which
+    can be for a withdrawn or removed player."""
+    return CONTENT[
+        {
+            Registration.Status.CONFIRMED: "EMAIL_STATUS_CONFIRMED",
+            Registration.Status.WAITLISTED: "EMAIL_STATUS_WAITLISTED",
+            Registration.Status.WITHDRAWN: "EMAIL_STATUS_WITHDRAWN",
+            Registration.Status.REMOVED: "EMAIL_STATUS_REMOVED",
+        }[registration.status]
+    ]
+
+
 def _queue_manage_link_email(player: Player, registration: Registration, raw_token: str):
     outbox.queue(
         to_email=player.email,
@@ -96,7 +110,7 @@ def _queue_manage_link_email(player: Player, registration: Registration, raw_tok
         body_text=CONTENT["EMAIL_MANAGE_BODY"].format(
             name=player.full_name,
             game=registration.game.name_ar,
-            status=registration.get_status_display(),
+            status=_status_ar(registration),
             manage_url=manage_url(raw_token),
         ),
     )

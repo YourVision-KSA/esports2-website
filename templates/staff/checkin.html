@@ -13,9 +13,8 @@
     {% elif player %}
       {% if result == "ok" %}<p class="guest-state">{{ content.CHECKIN_OK }}</p>{% endif %}
       {% if result == "already" %}
-      <p class="guest-state">{{ content.CHECKIN_ALREADY|cut:" ({time})" }}
-        <span dir="ltr">{{ player.checked_in_at|date:"H:i" }}</span>
-        {% if player.checked_in_by %}· {{ content.STAFF_CHECKED_BY|cut:"{user}" }}<b dir="auto">{{ player.checked_in_by.get_username }}</b>{% endif %}
+      <p class="guest-state">{% fill content.CHECKIN_ALREADY time=player.checked_in_at|date:"H:i" wrap='<span dir="ltr">%s</span>' %}
+        {% if player.checked_in_by %}· {% fill content.STAFF_CHECKED_BY user=player.checked_in_by.get_username wrap='<b dir="auto">%s</b>' %}{% endif %}
       </p>
       {% endif %}
       <p class="guest-name">{{ player.full_name }}</p>
@@ -33,9 +32,8 @@
     {% else %}
       {% if result == "ok" %}<p class="guest-state">{{ content.CHECKIN_OK }}</p>{% endif %}
       {% if result == "already" %}
-      <p class="guest-state">{{ content.CHECKIN_ALREADY|cut:" ({time})" }}
-        <span dir="ltr">{{ guest.checked_in_at|date:"H:i" }}</span>
-        {% if guest.checked_in_by %}· {{ content.STAFF_CHECKED_BY|cut:"{user}" }}<b dir="auto">{{ guest.checked_in_by.get_username }}</b>{% endif %}
+      <p class="guest-state">{% fill content.CHECKIN_ALREADY time=guest.checked_in_at|date:"H:i" wrap='<span dir="ltr">%s</span>' %}
+        {% if guest.checked_in_by %}· {% fill content.STAFF_CHECKED_BY user=guest.checked_in_by.get_username wrap='<b dir="auto">%s</b>' %}{% endif %}
       </p>
       {% endif %}
       <p class="guest-name">{{ guest.guest_name }}</p>

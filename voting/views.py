@@ -8,7 +8,6 @@ import secrets
 
 from django.conf import settings
 from django.core import signing
-from django.http import HttpResponseForbidden
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
@@ -16,6 +15,7 @@ from core import turnstile
 from core.models import Game
 from core.phases import Phase, current_phase
 from core.security import came_through_cloudflare, client_ip
+from core.views import phase_closed
 
 from . import services
 
@@ -72,7 +72,9 @@ def vote(request):
         # Writes outside the window are refused regardless of how the request
         # got here (docs/testing.md test_vote_phase_gate).
         if request.method == "POST":
-            return HttpResponseForbidden("closed")
+            # Same themed Arabic page as the GET, with 403 (docs/routes.md).
+            key = "PHASE_SOON" if phase == Phase.PRE else "VOTE_CLOSED"
+            return phase_closed(request, key, status=403)
         if phase == Phase.PRE:
             return render(request, "core/closed.html", {"message_key": "PHASE_SOON"})
         # After close: show results (docs/voting.md: publish counted + held totals).

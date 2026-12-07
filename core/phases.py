@@ -11,7 +11,6 @@ never the enforcement mechanism (CLAUDE.md hard rule 2).
 import enum
 from functools import wraps
 
-from django.http import HttpResponseForbidden
 from django.utils import timezone
 
 from .models import SiteConfig
@@ -55,20 +54,27 @@ def current_phase(now=None, config: SiteConfig | None = None) -> Phase:
     return Phase.EVENT
 
 
-def require_phase(*phases: Phase):
+def require_phase(*phases: Phase, closed_key: str = "PHASE_SOON"):
     """Guard a view's writes: outside the allowed phases, POST gets 403 and GET
-    renders the generic closed page (tests: docs/testing.md phase-gate cases)."""
+    renders the closed page (tests: docs/testing.md phase-gate cases).
+
+    The page says "coming soon" (PHASE_SOON) while the window has not opened yet, and
+    `closed_key` (e.g. REG_CLOSED) once the window is over. Phase is declared in time order.
+    """
+    order = list(Phase)
+    last_allowed = max(order.index(p) for p in phases)
 
     def decorator(view):
         @wraps(view)
         def wrapped(request, *args, **kwargs):
             if current_phase() in phases:
                 return view(request, *args, **kwargs)
-            if request.method == "POST":
-                return HttpResponseForbidden("closed")
             from .views import phase_closed
 
-            return phase_closed(request)
+            over = order.index(current_phase()) > last_allowed
+            key = closed_key if over else "PHASE_SOON"
+            # POST: same Arabic closed page as the GET, but 403 so nothing treats it as success.
+            return phase_closed(request, key, status=403 if request.method == "POST" else 200)
 
         return wrapped
 

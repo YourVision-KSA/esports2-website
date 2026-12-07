@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% comment %}Shared layout for referee / door-staff pages: phone-first, compact header with
 who is signed in + logout, no public footer. Every staff page is BYPASS (never cached).{% endcomment %}
 
@@ -8,7 +9,7 @@ who is signed in + logout, no public footer. Every staff page is BYPASS (never c
     {% include "partials/brand.html" %}
     <form method="post" action="/staff/logout/" class="staff-user">
       {% csrf_token %}
-      <span>{{ content.STAFF_SIGNED_IN|cut:"{user}" }}<b dir="auto">{{ request.user.get_username }}</b></span>
+      <span>{% fill content.STAFF_SIGNED_IN user=request.user.get_username wrap='<b dir="auto">%s</b>' %}</span>
       <button type="submit" class="btn-link">{{ content.STAFF_LOGOUT }}</button>
     </form>
   </div>

@@ -194,6 +194,11 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | REG-FULL | اكتملت المقاعد وقائمة الانتظار لهذه البطولة |
 | REG-RATE-LIMITED | وصلنا عدد كبير من محاولات التسجيل من هذا الجهاز أو هذه الشبكة — يُرجى المحاولة لاحقًا، أو التواصل مع المنظمين. | DRAFT — needs owner review (added 2026-11-13: app-side registration rate limit, HTTP 429) |
 | REG-CLOSED | التسجيل مغلق حاليًا |
+| ERR-REQUIRED | هذا الحقل مطلوب | DRAFT — needs owner review (2026-12-07: registration form, empty required field) |
+| ERR-EMAIL-INVALID | أدخل بريدًا إلكترونيًا صحيحًا | DRAFT — needs owner review (2026-12-07: registration form, bad email) |
+| ERR-MAX-LENGTH | الحد الأقصى {max} حرفًا | DRAFT — needs owner review (2026-12-07: registration form, text too long; {max} = the field's limit) |
+| ERR-INVALID-VALUE | القيمة المُدخلة غير صالحة | DRAFT — needs owner review (2026-12-07: registration form, characters Django rejects (null byte)) |
+| ERR-CONSENT-REQUIRED | يجب الموافقة على سياسة الخصوصية للمتابعة | DRAFT — needs owner review (2026-12-07: consent box not ticked) |
 | REG-WITHDRAW | الانسحاب من البطولة |
 | REG-WITHDRAW-CONFIRM | هل أنت متأكد؟ سيُعطى مقعدك لأول لاعب في قائمة الانتظار. |
 | REG-WITHDRAWN | تم الانسحاب. نراك في مناطق اللعب الحر! |
@@ -202,6 +207,10 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 
 | Key | Text |
 |---|---|
+| EMAIL-STATUS-CONFIRMED | مؤكد | DRAFT — needs owner review (2026-12-07: fills {status} in EMAIL-MANAGE-BODY; was the English "Confirmed") |
+| EMAIL-STATUS-WAITLISTED | في قائمة الانتظار | DRAFT — needs owner review (2026-12-07: fills {status} in EMAIL-MANAGE-BODY; was the English "Waitlisted") |
+| EMAIL-STATUS-WITHDRAWN | منسحب | DRAFT — needs owner review (2026-12-07: {status} when staff regenerate the link for a withdrawn player) |
+| EMAIL-STATUS-REMOVED | مستبعد | DRAFT — needs owner review (2026-12-07: same, for a player removed by staff) |
 | EMAIL-MANAGE-SUBJECT | رابط إدارة تسجيلك — {site_name} |
 | EMAIL-MANAGE-BODY | أهلًا {name}، تم استلام تسجيلك في بطولة {game}. حالة التسجيل: {status}. لإدارة تسجيلك أو الانسحاب، استخدم هذا الرابط الخاص بك ولا تشاركه مع أحد: {manage_url} |
 
@@ -227,6 +236,23 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | CHECKIN-OK | تم تأكيد الحضور — أهلًا وسهلًا | APPROVED (owner, 2026-10) |
 | CHECKIN-ALREADY | هذه الدعوة مستخدمة مسبقًا ({time}) | DRAFT |
 | CHECKIN-INVALID | دعوة غير صالحة | DRAFT |
+
+## Strings found in code but missing from this doc (all DRAFT — flagged 2026-12-07 QA audit)
+
+Text is exactly what the site shows today; nothing was changed.
+
+| Key | Text | Status |
+|---|---|---|
+| TICKER-1 | ١٦ لاعبًا لكل بطولة | DRAFT — needs owner review (was in code, not in doc). Home ticker, core/content.py `TICKER[0]` |
+| TICKER-2 | النهائيات على المسرح الرئيسي | DRAFT — needs owner review (was in code, not in doc). `TICKER[1]` |
+| TICKER-3 | الدخول للجمهور مجاني | DRAFT — needs owner review (was in code, not in doc). `TICKER[2]` |
+| DAY-1 | اليوم 1 | DRAFT — needs owner review (was in code, not in doc). Schedule day heading, `DAY_1` |
+| DAY-2 | اليوم 2 | DRAFT — needs owner review (was in code, not in doc). `DAY_2` |
+| DAY-3 | اليوم 3 — النهائيات | DRAFT — needs owner review (was in code, not in doc). `DAY_3` |
+| SCHEDULE-ROW-TBA | [تُعلن الفقرات لاحقًا] | DRAFT — needs owner review (was in code, not in doc). Schedule row placeholder, `SCHEDULE_ROW_TBA` |
+| CHIP-KNOCKOUT | خروج المغلوب | DRAFT — needs owner review (was in code, not in doc). Game-card chip; was a literal in home.html, now `CHIP_KNOCKOUT` |
+| HERO-TITLE-LEAD | يوم | DRAFT — needs owner review (was in code, not in doc). First word of the home h1; with HERO-TITLE-HL it spells BRAND. Was a literal in home.html, now `HERO_TITLE_LEAD` |
+| HERO-TITLE-HL | الرياضات الإلكترونية | DRAFT — needs owner review (was in code, not in doc). Highlighted part of the home h1 (BRAND is «يوم» + this). Now `HERO_TITLE_HL` |
 
 ## Strings added during the build (all DRAFT — flagged for owner review 2026-10-20)
 
@@ -342,6 +368,7 @@ voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), signal
 | Key | Text |
 |---|---|
 | ERR-RETRY | حدث خطأ مؤقت — يُرجى المحاولة مرة أخرى |
+| ERR-500-TITLE | خطأ | DRAFT — needs owner review (was in code, not in doc). Literal in templates/core/500.html (`<title>`); the 500 page cannot rely on the content context, so it stays a literal there. Its body text is ERR-RETRY. |
 | ERR-404 | الصفحة غير موجودة |
 | PHASE-SOON | قريبًا — تابعونا |
 

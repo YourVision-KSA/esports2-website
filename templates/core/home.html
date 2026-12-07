@@ -37,7 +37,7 @@
           <span class="slash"></span>
           <span class="hero-eyebrow" dir="ltr">E-SPORTS 2 · AOU RIYADH</span>
         </div>
-        <h1>يوم <span class="hl">الرياضات الإلكترونية</span></h1>
+        <h1>{{ content.HERO_TITLE_LEAD }} <span class="hl">{{ content.HERO_TITLE_HL }}</span></h1>
         <p class="lead">{{ content.HERO_TEXT }}</p>
         <div class="hero-ctas">
           {% if phase == "vote" %}
@@ -139,7 +139,7 @@
       <div class="body">
         <div class="chips">
           <span class="chip chip-accent" dir="ltr">1v1</span>
-          <span class="chip">خروج المغلوب</span>
+          <span class="chip">{{ content.CHIP_KNOCKOUT }}</span>
           {% if game.platform %}<span class="chip" dir="ltr">{{ game.platform }}</span>{% endif %}
         </div>
         <div class="foot">
