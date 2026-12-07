@@ -6,8 +6,8 @@ from django.http import Http404
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
-from core import qr
-from core.staff import staff_page
+from core import audit, qr
+from core.staff import printed_at, staff_page
 
 from . import services
 from .models import Invitation
@@ -157,3 +157,30 @@ def _confirmed_game(player):
         .first()
     )
     return registration.game.name_ar if registration else None
+
+
+@never_cache
+@staff_page("invitations.view_invitation", superuser_only=True)
+def staff_print_vips(request):
+    """Printable VIP guest list for the door (docs/operations.md → Event days), the paper
+    fallback of /staff/checkin/.
+
+    Name, organisation and a box to tick — the same fields the door page shows, and NO
+    contact details: this sheet is handed to door volunteers, who must not see VIP emails
+    or phones (audit 2026-11-13, finding 2). Only invitations that can check in are
+    listed (SENT, or already CHECKED_IN); unsent and revoked ones are left out.
+
+    Still personal data, so it is treated like an admin export: superuser-only, never
+    cached, and every view writes an AuditLog row."""
+    guests = list(
+        Invitation.objects.filter(
+            status__in=[Invitation.Status.SENT, Invitation.Status.CHECKED_IN]
+        ).order_by("guest_name", "pk")
+    )
+    audit.record(
+        request.user,
+        "print.vips",
+        model=Invitation._meta.label,
+        object_id=f"count={len(guests)}",
+    )
+    return render(request, "staff/print_vips.html", {"guests": guests, "printed_at": printed_at()})

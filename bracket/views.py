@@ -7,13 +7,13 @@ Public display uses gamer tags (game_player_id), never real names.
 from urllib.parse import urlencode
 
 from django.core.exceptions import ValidationError
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import cache_control, never_cache
 
 from core.models import Game
 from core.phases import Phase, current_phase
-from core.staff import staff_page
+from core.staff import printed_at, staff_page
 
 from . import services, tree
 from .models import Match
@@ -169,4 +169,45 @@ def _pending():
         )
         .select_related("game", "player1", "player2")
         .order_by("game__display_order", "round", "slot")
+    )
+
+
+@never_cache
+@staff_page("bracket.view_match")
+def staff_print_bracket(request):
+    """Printable bracket sheets, one A4-landscape page per confirmed game
+    (docs/operations.md → Event days: "print before day 1 … paper is the master record").
+
+    NOT phase-gated, unlike /bracket/<slug>/: staff print the sheets BEFORE day 1, while
+    the public pages still say "soon". The sheets show only what the public bracket shows
+    (gamer tags, scores), so referees may print them too and no audit row is written.
+    Door staff lack bracket.view_match and get 403. Optional ?game=<slug> prints one game.
+    """
+    all_games = list(
+        Game.objects.filter(status=Game.Status.CONFIRMED).order_by("display_order", "pk")
+    )
+    game_slug = request.GET.get("game", "")
+    games = [g for g in all_games if g.slug == game_slug] if game_slug else all_games
+    if not games and game_slug:
+        raise Http404
+
+    # One query for every game's matches, grouped by game afterwards.
+    matches_by_game: dict[int, list[Match]] = {}
+    for m in Match.objects.filter(game__in=games).select_related("player1", "player2", "winner"):
+        matches_by_game.setdefault(m.game_id, []).append(m)
+
+    sheets = []
+    for g in games:
+        matches = matches_by_game.get(g.pk)
+        # No matches yet = no draw yet: the sheet says so instead of printing an empty tree.
+        sheets.append({"game": g, "columns": tree.build(matches) if matches else None})
+    return render(
+        request,
+        "staff/print_bracket.html",
+        {
+            "sheets": sheets,
+            "printed_at": printed_at(),
+            "games": all_games,  # tabs to print one game only (screen only)
+            "active_game": game_slug,
+        },
     )

@@ -1,0 +1,12 @@
+{% comment %}One match on a printed bracket sheet. A known player prints their gamer tag; an
+open slot prints a blank line with a small hint of who feeds it ("فائز م3"). The winner
+is bold with a check mark (readable in black and white). An open score is a blank box.{% endcomment %}{% with m=c.match %}
+<div class="print-cell{% if final %} print-final{% endif %}" data-match="{{ c.key }}">
+  <div class="print-cell-top">
+    <b>{{ c.label }}</b>
+    {% if final %}<span>{{ content.FINAL_MATCH }}</span>{% endif %}
+    <span class="print-score">{% if m.status == "forfeit" %}{{ content.MATCH_FORFEIT }}{% elif m.status == "done" %}<bdi dir="ltr">{{ m.score_text }}</bdi>{% endif %}</span>
+  </div>
+  <div class="print-p{% if m.winner_id and m.winner_id == m.player1_id %} win{% endif %}">{% if m.player1_id %}<bdi dir="auto">{{ m.player1.game_player_id }}</bdi>{% else %}<span class="print-ph">{{ c.placeholder1 }}</span>{% endif %}</div>
+  <div class="print-p{% if m.winner_id and m.winner_id == m.player2_id %} win{% endif %}">{% if m.player2_id %}<bdi dir="auto">{{ m.player2.game_player_id }}</bdi>{% else %}<span class="print-ph">{{ c.placeholder2 }}</span>{% endif %}</div>
+</div>{% endwith %}

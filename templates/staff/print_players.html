@@ -1,0 +1,44 @@
+{% extends "staff/base_print.html" %}
+{% comment %}Confirmed players with phone numbers, one page per game. Personal data:
+superuser-only and audit-logged on every view (registration/views.py
+staff_print_players). Controlled copies, collected after the event.{% endcomment %}
+{% block title %}{{ content.PRINT_PLAYERS_TITLE }}{% endblock %}
+{% block sheets %}
+{% for sheet in sheets %}
+<section class="print-sheet">
+  <header class="print-sheet-head">
+    <h1>{{ content.PRINT_PLAYERS_TITLE }} — {{ sheet.game.name_ar }}</h1>
+    <span class="print-stamp">{{ printed_at }}</span>
+  </header>
+  <p class="print-controlled">{{ content.PRINT_CONTROLLED }}</p>
+  {% if sheet.rows %}
+  <table class="print-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{{ content.REG_FIELD_NAME }}</th>
+        <th>{{ sheet.game.player_id_label_ar|default:content.PRINT_GAMERTAG }}</th>
+        <th>{{ content.REG_FIELD_PHONE }}</th>
+        <th>{{ content.INVITE_STATUS.checked_in }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in sheet.rows %}
+      <tr>
+        <td class="num">{{ forloop.counter }}</td>
+        <td><bdi dir="auto">{{ r.player.full_name }}</bdi></td>
+        <td><bdi dir="auto">{{ r.game_player_id }}</bdi></td>
+        <td class="num"><bdi dir="ltr">{{ r.player.phone }}</bdi></td>
+        <td class="print-tick">{% if r.player.checked_in_at %}✓{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="print-empty">{{ content.STAFF_NO_RESULTS }}</p>
+  {% endif %}
+</section>
+{% empty %}
+<p class="print-empty">{{ content.STAFF_NO_RESULTS }}</p>
+{% endfor %}
+{% endblock %}

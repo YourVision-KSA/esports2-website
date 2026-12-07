@@ -1,0 +1,12 @@
+{% extends "staff/base_staff.html" %}
+{% comment %}Printed event-day fallback (/staff/print/..., docs/operations.md → Event days).
+Each .print-sheet is one sheet of paper: light on screen and on paper, a page break after
+it. The staff bar, this hint and the game tabs never print (static/css/base.css →
+"Staff print sheets"). No print button: an inline onclick would be blocked by the
+production Content-Security-Policy, so staff use the browser's own Print (Ctrl+P / ⌘P).{% endcomment %}
+{% block content %}
+<div class="print-kit">
+  <p class="print-hint">{% block hint %}{{ content.PRINT_HINT }}{% endblock %}</p>
+  {% block sheets %}{% endblock %}
+</div>
+{% endblock %}
