@@ -204,3 +204,21 @@ def test_gamertag_label_uses_game_label_or_arabic_fallback(game):
     label = RegistrationForm(game=game).fields["game_player_id"].label
     assert label == CONTENT["PRINT_GAMERTAG"]  # Arabic, never the English "Gamer Tag" literal
     assert label != "Gamer Tag"
+
+
+def test_manage_page_gamertag_header_is_arabic(client, game, phase_registration):
+    # The manage page's table header follows the same rule as the form label: the game's
+    # own Arabic player-ID label, else the PRINT-GAMERTAG fallback — never "Gamer Tag" alone.
+    from core.content import CONTENT
+
+    game.player_id_label_ar = ""
+    game.save()
+    _, token = reg(game, 1)
+    html = client.get(f"/r/{token}/").content.decode()
+    assert f"<th>{CONTENT['PRINT_GAMERTAG']}</th>" in html
+    assert '<th dir="ltr">Gamer Tag</th>' not in html
+
+    game.player_id_label_ar = "معرّف اللاعب"
+    game.save()
+    html = client.get(f"/r/{token}/").content.decode()
+    assert "<th>معرّف اللاعب</th>" in html

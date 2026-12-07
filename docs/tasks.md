@@ -153,8 +153,8 @@ Order agreed — code work that did NOT wait on owner decisions:
 ## ⬜ Remaining — code (small, known)
 
 - [x] Gamer-tag label fallback is now Arabic (PRINT-GAMERTAG, registration/forms.py) when a
-      game has no `player_id_label_ar` — fixed 2026-12-07 + test. Still English: the
-      `<th>Gamer Tag</th>` on the manage page (templates/registration/manage.html).
+      game has no `player_id_label_ar` — fixed 2026-12-07 + test; the manage page's table
+      header follows the same rule (was a hard-coded English `Gamer Tag`).
 - [x] Draw with fewer than 8 players left empty round-of-16 matches that never produced a
       winner — fixed 2026-12-07: any 2..16 players now always reach a champion (empty
       matches are "void", lone-side matches are byes won by forfeit; no migration). 0 or 1
