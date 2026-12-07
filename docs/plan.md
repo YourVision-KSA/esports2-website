@@ -91,6 +91,20 @@ earlier than needed). Dates shift with DEC-01; the **sequence and gates are fixe
   green on CI/macOS; fix pending, see docs/tasks.md). The original timeline (vote Nov 2,
   event Nov 26–28) has slipped — all gates remain blocked on DEC-01/03/04/05.
 
+- **2026-12-07** — Project review and clean-up day. Code health: 355/355 tests (incl. 8
+  concurrency on real PostgreSQL), ruff clean, bundle budgets OK. Gate-readiness QA audit:
+  every code requirement of G1/G2/G3 is met; all three gates are blocked only by owner
+  decisions (DEC-01/03/04/05 first) and the GCP/Cloudflare setup that needs them. Merged:
+  PR #32 (QA fixes: Arabic form errors, staff login redirect, Arabic closed pages,
+  placeholder rendering, Arabic email status), PR #33 (staff print kit — the never-cut
+  printed fallback: bracket sheets not phase-gated, admin-only audited player/VIP lists),
+  PR #34 (editorial fixes to DRAFT strings, still DRAFT), PR #35 (badge print button was
+  dead under the production CSP), dependabot #29/#30. The original Nov 26–28 window has
+  passed with DEC-01 open. Owner decision pack (Arabic, one line per decision with a
+  recommendation, minimum timeline ≈ 3 weeks from the answers, ≈ 2 without the vote):
+  https://claude.ai/artifact/5ncEvLnswGaHoFvnfi67Vb. DEC-17 note: making the repo private
+  on the free org plan disables the `main` ruleset and the production approval gate.
+
 ## Timeline
 
 | Week | Dates | Build focus | Milestone |
