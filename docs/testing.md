@@ -72,6 +72,23 @@ Player badges ride the same door (entry badges 2026-11-24; `registration/tests/t
 | `test_badge_404_cases` | wrong token, non-confirmed statuses, and pre/vote/permits phases → uniform 404 with identical bodies |
 | `test_badge_print_css_suppresses_browser_headers` | the print stylesheet authors `@page` margins, so browsers drop their default header/footer (the page URL — on the player badge that would be the manage link) |
 
+## Printed event-day fallback (print kit 2026-12-07)
+
+`core/tests/test_print_kit.py` — `/staff/print/bracket/`, `/staff/print/players/`,
+`/staff/print/vips/` (docs/plan.md "Never cut: the printed event-day fallback"):
+
+| Test | Assert |
+|---|---|
+| permissions | anonymous and door → 403 on all three; referee → bracket only; the two lists stay superuser-only even for a staff user holding `view_player` / `view_invitation`; verified TOTP device required (REQUIRE_2FA) |
+| `test_bracket_sheet_is_not_phase_gated` | in PRE the public bracket hides the tags, the print sheet shows them |
+| `test_one_sheet_per_game_with_the_public_match_numbers` | one `.print-sheet` per confirmed game; 15 matches numbered م1–م15; a game without a draw says so |
+| `test_results_in_are_printed_and_open_slots_are_blank_lines` | score and winner mark on a played match; the winner already in the next round; "فائز م2" on the open slot |
+| `test_bracket_sheet_shows_gamer_tags_only` | no full names or phones on the bracket sheet; no audit row |
+| `test_every_view_of_the_player_list_is_audit_logged` / `..._vip_list_...` | one AuditLog row per view (actor, model, count) |
+| `test_vip_list_shows_only_valid_guests_and_no_contact_details` | SENT/CHECKED_IN only; no email or phone on the door sheet |
+| `test_print_pages_are_never_cached` | `Cache-Control: no-store` on all three |
+| `test_print_css_uses_a4_without_browser_headers_and_a_page_per_game` | named `@page` rules (A4 landscape for brackets, A4 portrait for lists) with `margin: 0`; page break after each sheet |
+
 ## Phases & misc
 
 | Test | Assert |

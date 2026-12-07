@@ -47,6 +47,9 @@ page. Both enforced in the view via `current_phase()`, regardless of what links 
 | `/staff/` | per-model perms | Django admin: Games, SiteConfig (admin only), Ballots (hold/invalidate actions), Players/Registrations (remove, promote shown), Invitations (create, mark sent, revoke, CSV export), OutboxEmail, AuditLog (read-only). CSV exports admin-only + audit-logged. |
 | `/staff/results/` | referee, admin | Mobile-friendly result entry: playable `pending` matches (optional `?game=<slug>` filter) → tap winner → optional score → save (POST/redirect/GET with a confirmation message). Thin wrapper over the result-entry transaction; a second phone entering the same match gets an Arabic error, first entry kept. (Cut-list item: fall back to Django admin.) |
 | `/staff/checkin/` | door (`invitations.checkin_invitation` only), admin | Camera QR scanner (`frontend/src/scanner.js`: getUserMedia + native BarcodeDetector, jsQR worker fallback) → **lookup** shows guest name/org (nothing written) → staff check ID → **confirm** → atomic check-in. Manual token/URL entry + searchable guest list feed the same lookup. Resolves BOTH QR kinds: VIP invitation tokens and player badge tokens (`Player.checkin_token`, valid only with a CONFIRMED registration — entry badges 2026-11-24). (Cut-list item: list page only.) |
+| `/staff/print/bracket/` | referee (`bracket.view_match`), admin | Printed fallback (print kit 2026-12-07): bracket sheets, one A4-landscape page per confirmed game (optional `?game=<slug>`). **Not phase-gated** — printed before day 1 while `/bracket/` still says "soon". Same match numbers (م1–م15) and gamer tags as the public tree; results already entered are printed, open slots are blank lines. Public data only → no audit row. Door → 403. |
+| `/staff/print/players/` | **admin only** (superuser) | Printed fallback: CONFIRMED players per game (one A4 page each) with full name, gamer tag, **phone** and a tick box. PII: superuser-only even if a group holds `view_player`, `no-store`, **every view writes an AuditLog row** (`print.players`, count) — same rules as the CSV exports. Controlled copies, collected after the event. |
+| `/staff/print/vips/` | **admin only** (superuser) | Printed fallback for the door: SENT and CHECKED_IN invitations with guest name, organisation and a tick box — **no contact details** (the sheet goes to door volunteers). Superuser-only, `no-store`, audit-logged on every view (`print.vips`). |
 
 Admin path note: serve Django admin at `/staff/` (not `/admin/`) and rate-limit login at the
 edge. Door/referee users get is_staff with narrow permissions via groups
@@ -55,8 +58,12 @@ model at all, so no VIP contact details; **referee** holds view/change Match (re
 + read-only Match admin; corrections are admin-only). The Invitation, Player and
 Registration admins and all exports are superuser-only; invitation status, registration
 status and ballot status are read-only on change forms and move only through audited
-actions/services (audit 2026-11-13). `/staff/results/` and `/staff/checkin/` check
-staff + permission + a verified TOTP device (core/staff.py) themselves.
+actions/services (audit 2026-11-13). `/staff/results/`, `/staff/checkin/` and `/staff/print/*` check
+staff + permission + a verified TOTP device (core/staff.py) themselves; the two print
+lists with personal data also require a superuser (`staff_page(..., superuser_only=True)`).
+Print pages have no print button (an inline `onclick` is blocked by the production CSP);
+staff use the browser's Print, and the shared `@page { margin: 0 }` keeps the browser's
+header/footer (page URL) off the paper.
 
 ## Error pages
 

@@ -127,6 +127,12 @@ Order agreed — code work that did NOT wait on owner decisions:
       at `/staff/checkin/` now checks BOTH kinds in (race-safe single-use, audited,
       admin reversal). New Arabic strings are DRAFT rows in content-ar.md
       (BADGE-TITLE/-PLAYER/-GUEST/-PRINT/-HINT) — need owner review.
+- [x] **Print kit — the printed event-day fallback** (2026-12-07, G3 "printed bracket +
+      player + VIP lists"): `/staff/print/bracket/` (referee + admin, not phase-gated,
+      A4 landscape, one game per page, public data only), `/staff/print/players/` and
+      `/staff/print/vips/` (admin only, audit-logged on every view, no-store; the VIP sheet
+      has no contact details). New DRAFT strings PRINT-* in content-ar.md — need owner
+      review. Runbook: docs/operations.md → Event days.
 
 ## ⬜ Remaining — needs an owner decision or content (Your Vision)
 
