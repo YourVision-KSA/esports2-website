@@ -71,6 +71,7 @@ Player badges ride the same door (entry badges 2026-11-24; `registration/tests/t
 | `test_badge_qr_is_checkin_token_not_manage_token` | the badge page never contains the manage secret; its QR data is exactly `checkin_token` |
 | `test_badge_404_cases` | wrong token, non-confirmed statuses, and pre/vote/permits phases → uniform 404 with identical bodies |
 | `test_badge_print_css_suppresses_browser_headers` | the print stylesheet authors `@page` margins, so browsers drop their default header/footer (the page URL — on the player badge that would be the manage link) |
+| `test_no_inline_event_handlers_in_templates` / `test_no_inline_script_blocks_in_templates` (`core/tests/test_no_inline_script.py`) | no template has an inline `on…=` handler or inline `<script>`: the production CSP has no `'unsafe-inline'`, so they never run (the badge print button was dead in production — review 2026-12-07); print buttons use `data-print`, wired in `static/js/main.js` |
 
 ## Printed event-day fallback (print kit 2026-12-07)
 
