@@ -29,6 +29,13 @@
     setInterval(tick, 1000);
   }
 
+  /* ---- print buttons: [data-print] opens the browser's print dialog. A listener here,
+     not an inline onclick: the production CSP has no 'unsafe-inline', so inline handlers
+     never run (badge pages, review 2026-12-07). */
+  document.querySelectorAll("[data-print]").forEach(function (btn) {
+    btn.addEventListener("click", function () { window.print(); });
+  });
+
   if (!("IntersectionObserver" in window)) return;
 
   /* ---- section reveals: .reveal rises+fades on first entry. */
