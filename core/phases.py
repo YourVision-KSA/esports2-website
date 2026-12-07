@@ -54,9 +54,15 @@ def current_phase(now=None, config: SiteConfig | None = None) -> Phase:
     return Phase.EVENT
 
 
-def require_phase(*phases: Phase):
+def require_phase(*phases: Phase, closed_key: str = "PHASE_SOON"):
     """Guard a view's writes: outside the allowed phases, POST gets 403 and GET
-    renders the generic closed page (tests: docs/testing.md phase-gate cases)."""
+    renders the closed page (tests: docs/testing.md phase-gate cases).
+
+    The page says "coming soon" (PHASE_SOON) while the window has not opened yet, and
+    `closed_key` (e.g. REG_CLOSED) once the window is over. Phase is declared in time order.
+    """
+    order = list(Phase)
+    last_allowed = max(order.index(p) for p in phases)
 
     def decorator(view):
         @wraps(view)
@@ -65,8 +71,10 @@ def require_phase(*phases: Phase):
                 return view(request, *args, **kwargs)
             from .views import phase_closed
 
+            over = order.index(current_phase()) > last_allowed
+            key = closed_key if over else "PHASE_SOON"
             # POST: same Arabic closed page as the GET, but 403 so nothing treats it as success.
-            return phase_closed(request, status=403 if request.method == "POST" else 200)
+            return phase_closed(request, key, status=403 if request.method == "POST" else 200)
 
         return wrapped
 

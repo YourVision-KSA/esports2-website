@@ -149,6 +149,8 @@ CONTENT = {
     # Registration status words used inside the email (DRAFT — needs owner review)
     "EMAIL_STATUS_CONFIRMED": "مؤكد",
     "EMAIL_STATUS_WAITLISTED": "في قائمة الانتظار",
+    "EMAIL_STATUS_WITHDRAWN": "منسحب",
+    "EMAIL_STATUS_REMOVED": "مستبعد",
     # Bracket (all DRAFT) ---------------------------------------------------
     "BRACKET_TITLE": "جدول المباريات والنتائج",
     "ROUND_NAMES": {1: "دور الـ16", 2: "ربع النهائي", 3: "نصف النهائي", 4: "النهائي"},

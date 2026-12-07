@@ -209,6 +209,8 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 |---|---|
 | EMAIL-STATUS-CONFIRMED | مؤكد | DRAFT — needs owner review (2026-12-07: fills {status} in EMAIL-MANAGE-BODY; was the English "Confirmed") |
 | EMAIL-STATUS-WAITLISTED | في قائمة الانتظار | DRAFT — needs owner review (2026-12-07: fills {status} in EMAIL-MANAGE-BODY; was the English "Waitlisted") |
+| EMAIL-STATUS-WITHDRAWN | منسحب | DRAFT — needs owner review (2026-12-07: {status} when staff regenerate the link for a withdrawn player) |
+| EMAIL-STATUS-REMOVED | مستبعد | DRAFT — needs owner review (2026-12-07: same, for a player removed by staff) |
 | EMAIL-MANAGE-SUBJECT | رابط إدارة تسجيلك — {site_name} |
 | EMAIL-MANAGE-BODY | أهلًا {name}، تم استلام تسجيلك في بطولة {game}. حالة التسجيل: {status}. لإدارة تسجيلك أو الانسحاب، استخدم هذا الرابط الخاص بك ولا تشاركه مع أحد: {manage_url} |
 

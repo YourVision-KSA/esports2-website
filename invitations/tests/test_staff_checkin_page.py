@@ -176,3 +176,15 @@ def test_lookup_waitlisted_player_is_invalid(door_client, game):
     ).content.decode()
     assert CONTENT["CHECKIN_INVALID"] in body
     assert registration.player.full_name not in body
+
+
+def test_already_checked_in_keeps_the_time_inside_its_brackets(door_client):
+    """The {time} placeholder is filled in place: «… مسبقًا (14:05)», brackets kept."""
+    import re
+
+    inv = make_invitation()
+    door_client.post("/staff/checkin/", {"action": "confirm", "token": inv.token})
+    body = door_client.post(
+        "/staff/checkin/", {"action": "confirm", "token": inv.token}
+    ).content.decode()
+    assert re.search(r"مستخدمة مسبقًا \(<span dir=\"ltr\">\d\d:\d\d</span>\)", body)

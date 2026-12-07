@@ -227,3 +227,29 @@ def test_manage_email_waitlisted_status_is_arabic(game, phase_registration):
     body = OutboxEmail.objects.get().body_text
     assert "Waitlisted" not in body
     assert f"حالة التسجيل: {CONTENT['EMAIL_STATUS_WAITLISTED']}." in body
+
+
+# ---------------------------------------------------------------- review follow-ups
+
+
+def test_registration_form_after_the_window_says_closed_not_coming_soon(client, game):
+    set_phase(Phase.EVENT)
+    for response in (
+        client.get(f"/register/{game.slug}/"),
+        client.post(f"/register/{game.slug}/", VALID),
+    ):
+        body = response.content.decode()
+        assert CONTENT["REG_CLOSED"] in body
+        assert CONTENT["PHASE_SOON"] not in body
+
+
+def test_regenerated_link_email_for_a_withdrawn_player_says_withdrawn(game, phase_registration):
+    registration, token = services.register(
+        full_name="P", phone="+966550000005", email="c@example.com", game=game, game_player_id="t5"
+    )
+    services.withdraw(registration)
+    OutboxEmail.objects.all().delete()
+    services.regenerate_manage_link(registration.player, None)
+    body = OutboxEmail.objects.get().body_text
+    assert f"حالة التسجيل: {CONTENT['EMAIL_STATUS_WITHDRAWN']}." in body
+    assert CONTENT["EMAIL_STATUS_CONFIRMED"] not in body

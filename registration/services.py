@@ -90,11 +90,17 @@ def register(
 
 
 def _status_ar(registration: Registration) -> str:
-    """Arabic status word for the email (get_status_display() is English). The email is only
-    queued at sign-up, so the status is always confirmed or waitlisted."""
-    if registration.status == Registration.Status.WAITLISTED:
-        return CONTENT["EMAIL_STATUS_WAITLISTED"]
-    return CONTENT["EMAIL_STATUS_CONFIRMED"]
+    """Arabic status word for the email (get_status_display() is English). Every status is
+    mapped: the email is sent at sign-up AND when staff regenerate a lost manage link, which
+    can be for a withdrawn or removed player."""
+    return CONTENT[
+        {
+            Registration.Status.CONFIRMED: "EMAIL_STATUS_CONFIRMED",
+            Registration.Status.WAITLISTED: "EMAIL_STATUS_WAITLISTED",
+            Registration.Status.WITHDRAWN: "EMAIL_STATUS_WITHDRAWN",
+            Registration.Status.REMOVED: "EMAIL_STATUS_REMOVED",
+        }[registration.status]
+    ]
 
 
 def _queue_manage_link_email(player: Player, registration: Registration, raw_token: str):

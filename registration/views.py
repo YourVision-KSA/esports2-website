@@ -64,7 +64,7 @@ def _form_page(request, form, game, error_key=None, status=200):
 
 
 @never_cache
-@require_phase(Phase.REGISTRATION)
+@require_phase(Phase.REGISTRATION, closed_key="REG_CLOSED")
 def register_form(request, slug):
     """GET: the form. POST, cheapest check first (audit 2026-11-13, finding 1):
 
@@ -198,7 +198,7 @@ def badge(request, token):
 
 
 @never_cache
-@require_phase(Phase.REGISTRATION)
+@require_phase(Phase.REGISTRATION, closed_key="REG_CLOSED")
 def withdraw(request, token):
     player, registration = _get_registration_or_404(token)
     if request.method == "POST":
