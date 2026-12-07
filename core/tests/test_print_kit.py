@@ -11,6 +11,7 @@ event-day fallback" is on the never-cut list. Three staff pages:
 from io import StringIO
 
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.core.management import call_command
 from django.test import override_settings
@@ -64,8 +65,12 @@ def verify_second_factor(client, user):
 
 @pytest.mark.parametrize("url", ALL_PAGES)
 def test_anonymous_is_refused(client, url):
-    # Same gate as /staff/results/ and /staff/checkin/ (core/staff.py): 403, not a page.
-    assert client.get(url).status_code == 403
+    # Same gate as /staff/results/ and /staff/checkin/ (core/staff.py): no page, but a
+    # redirect to the staff login that comes back here (QA fixes 2026-12-07).
+    response = client.get(url)
+    assert response.status_code == 302
+    assert response["Location"].startswith(settings.LOGIN_URL)
+    assert "next=" in response["Location"]
 
 
 @pytest.mark.parametrize("url", ALL_PAGES)
