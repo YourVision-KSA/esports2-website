@@ -96,6 +96,12 @@ Player badges ride the same door (entry badges 2026-11-24; `registration/tests/t
 Tests run with the privacy gate switched off (conftest.py) unless marked
 `@pytest.mark.real_privacy_notice`, because the real notice still has placeholders.
 
+## QA audit 2026-12-07 additions
+
+| Test file | Covers |
+|---|---|
+| `core/tests/test_qa_2026_12_07.py` | Arabic (never Django-English) registration form errors: required, email, max length, null byte, consent; anonymous `/staff/results/` and `/staff/checkin/` redirect to `/staff/login/?next=` while a signed-in user without permission still gets 403; a phase-gated POST outside its window returns the themed Arabic closed page with 403 + no-store (vote before/after, registration, unfinished privacy notice); `{% fill %}` puts values at the placeholder with escaping (vote form, results note, manage page, staff bar); the manage-link email carries an Arabic status |
+
 ## CI (GitHub Actions)
 
 - Job 1: ruff check + format check.
