@@ -47,7 +47,7 @@ from .models import StaffLoginFailure
 from .security import client_ip, hmac_hash, network_hash
 
 INVALID_LOGIN = (
-    "Please enter the correct username, password and authentication code for a staff "
+    "Please enter the correct username, password, and authentication code for a staff "
     "account. All fields may be case-sensitive."
 )
 THROTTLED = "Too many failed sign-in attempts. Please wait a few minutes and try again."

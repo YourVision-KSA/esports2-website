@@ -163,16 +163,16 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 
 | Key | Text |
 |---|---|
-| VOTE-TITLE | صوّت لاختيار ألعاب البطولة |
-| VOTE-INSTR | اختر {n} ألعاب من القائمة. صوت واحد لكل متصفح. |
+| VOTE-TITLE | صوّت لاختيار ألعاب البطولات | DRAFT — needs owner review (wording edited 2026-12-07) |
+| VOTE-INSTR | اختر {n} من القائمة. صوت واحد لكل متصفح. | DRAFT — needs owner review (wording edited 2026-12-07) |
 | VOTE-SUBMIT | إرسال الصوت |
-| VOTE-DONE | تم تسجيل صوتك، شكرًا لمشاركتك! |
+| VOTE-DONE | تم تسجيل صوتك، شكرًا لمشاركتك. | DRAFT — needs owner review (wording edited 2026-12-07) |
 | VOTE-HELD-SAME-PAGE | (held ballots see VOTE-DONE — no separate message) |
 | VOTE-DUP | لقد شاركت في التصويت مسبقًا. |
-| VOTE-CLOSED | انتهى التصويت. تابعنا لمعرفة الألعاب المختارة! |
-| VOTE-RULES | قواعد الاحتساب: صوت واحد لكل متصفح. تُراجع الأصوات المشبوهة آليًا وقد تُستبعد الأصوات الآلية أو المكررة. نتيجة التصويت استرشادية وتساعد المنظمين في اختيار الألعاب، وقرار المنظمين نهائي. |
+| VOTE-CLOSED | انتهى التصويت. تابعنا لمعرفة الألعاب المختارة. | DRAFT — needs owner review (wording edited 2026-12-07) |
+| VOTE-RULES | قواعد الاحتساب: صوت واحد لكل متصفح. تُرصد الأصوات المشبوهة آليًا وتُراجع، وقد تُستبعد الأصوات المكررة أو الصادرة عن برامج آلية. نتيجة التصويت استرشادية وتساعد المنظمين في اختيار الألعاب، وقرار المنظمين نهائي. | DRAFT — needs owner review (wording edited 2026-12-07) |
 | VOTE-RESULTS-TITLE | نتائج التصويت |
-| VOTE-RESULTS-NOTE | الأصوات المحتسبة: {counted} · أصوات قيد المراجعة/مستبعدة: {held} |
+| VOTE-RESULTS-NOTE | الأصوات المحتسبة: {counted} · الأصوات قيد المراجعة أو المستبعدة: {held} | DRAFT — needs owner review (wording edited 2026-12-07) |
 
 ## Registration flow (all DRAFT)
 
@@ -186,7 +186,7 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | REG-FIELD-GAMERTAG | {game_player_id_label} |
 | REG-CONSENT | أوافق على سياسة الخصوصية ومعالجة بياناتي لأغراض تنظيم الفعالية |
 | REG-SUBMIT | تأكيد التسجيل |
-| REG-OK-CONFIRMED | تم تأكيد تسجيلك في {game}! |
+| REG-OK-CONFIRMED | تم تأكيد تسجيلك في {game} | DRAFT — needs owner review (wording edited 2026-12-07) |
 | REG-OK-WAITLIST | اكتملت المقاعد — تمت إضافتك إلى قائمة الانتظار (ترتيبك: {n}) |
 | REG-SAVE-LINK | احفظ هذا الرابط لإدارة تسجيلك: |
 | REG-LINK-EMAILED | أرسلنا رابط إدارة التسجيل إلى بريدك الإلكتروني أيضًا. |
@@ -200,8 +200,8 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | ERR-INVALID-VALUE | القيمة المُدخلة غير صالحة | DRAFT — needs owner review (2026-12-07: registration form, characters Django rejects (null byte)) |
 | ERR-CONSENT-REQUIRED | يجب الموافقة على سياسة الخصوصية للمتابعة | DRAFT — needs owner review (2026-12-07: consent box not ticked) |
 | REG-WITHDRAW | الانسحاب من البطولة |
-| REG-WITHDRAW-CONFIRM | هل أنت متأكد؟ سيُعطى مقعدك لأول لاعب في قائمة الانتظار. |
-| REG-WITHDRAWN | تم الانسحاب. نراك في مناطق اللعب الحر! |
+| REG-WITHDRAW-CONFIRM | هل تريد الانسحاب من البطولة؟ إن كان لك مقعد مؤكَّد فسينتقل إلى أول لاعب في قائمة الانتظار. | DRAFT — needs owner review (wording edited 2026-12-07) |
+| REG-WITHDRAWN | تم انسحابك. نراك في منطقة اللعب الحر. | DRAFT — needs owner review (wording edited 2026-12-07) |
 
 ## Email: manage link (all DRAFT)
 
@@ -234,8 +234,8 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | INVITE-TITLE | دعوة خاصة — تجمع الرياضات الإلكترونية | DRAFT |
 | INVITE-BODY | يسعدنا دعوتكم لحضور الفعالية. يُرجى إبراز رمز الدعوة عند البوابة. | DRAFT |
 | CHECKIN-OK | تم تأكيد الحضور — أهلًا وسهلًا | APPROVED (owner, 2026-10) |
-| CHECKIN-ALREADY | هذه الدعوة مستخدمة مسبقًا ({time}) | DRAFT |
-| CHECKIN-INVALID | دعوة غير صالحة | DRAFT |
+| CHECKIN-ALREADY | سُجّل الحضور مسبقًا ({time}) | DRAFT — needs owner review (wording edited 2026-12-07) |
+| CHECKIN-INVALID | رمز غير صالح | DRAFT — needs owner review (wording edited 2026-12-07) |
 
 ## Strings found in code but missing from this doc (all DRAFT — flagged 2026-12-07 QA audit)
 
@@ -243,13 +243,13 @@ Text is exactly what the site shows today; nothing was changed.
 
 | Key | Text | Status |
 |---|---|---|
-| TICKER-1 | ١٦ لاعبًا لكل بطولة | DRAFT — needs owner review (was in code, not in doc). Home ticker, core/content.py `TICKER[0]` |
+| TICKER-1 | 16 لاعبًا لكل بطولة | DRAFT — needs owner review (was in code, not in doc). Home ticker, core/content.py `TICKER[0]` · wording edited 2026-12-07 |
 | TICKER-2 | النهائيات على المسرح الرئيسي | DRAFT — needs owner review (was in code, not in doc). `TICKER[1]` |
 | TICKER-3 | الدخول للجمهور مجاني | DRAFT — needs owner review (was in code, not in doc). `TICKER[2]` |
-| DAY-1 | اليوم 1 | DRAFT — needs owner review (was in code, not in doc). Schedule day heading, `DAY_1` |
-| DAY-2 | اليوم 2 | DRAFT — needs owner review (was in code, not in doc). `DAY_2` |
-| DAY-3 | اليوم 3 — النهائيات | DRAFT — needs owner review (was in code, not in doc). `DAY_3` |
-| SCHEDULE-ROW-TBA | [تُعلن الفقرات لاحقًا] | DRAFT — needs owner review (was in code, not in doc). Schedule row placeholder, `SCHEDULE_ROW_TBA` |
+| DAY-1 | اليوم الأول | DRAFT — needs owner review (was in code, not in doc). Schedule day heading, `DAY_1` · wording edited 2026-12-07 |
+| DAY-2 | اليوم الثاني | DRAFT — needs owner review (was in code, not in doc). `DAY_2` · wording edited 2026-12-07 |
+| DAY-3 | اليوم الثالث — النهائيات | DRAFT — needs owner review (was in code, not in doc). `DAY_3` · wording edited 2026-12-07 |
+| SCHEDULE-ROW-TBA | تُعلن الفقرات لاحقًا | DRAFT — needs owner review (was in code, not in doc). Schedule row placeholder, `SCHEDULE_ROW_TBA` · wording edited 2026-12-07 |
 | CHIP-KNOCKOUT | خروج المغلوب | DRAFT — needs owner review (was in code, not in doc). Game-card chip; was a literal in home.html, now `CHIP_KNOCKOUT` |
 | HERO-TITLE-LEAD | يوم | DRAFT — needs owner review (was in code, not in doc). First word of the home h1; with HERO-TITLE-HL it spells BRAND. Was a literal in home.html, now `HERO_TITLE_LEAD` |
 | HERO-TITLE-HL | الرياضات الإلكترونية | DRAFT — needs owner review (was in code, not in doc). Highlighted part of the home h1 (BRAND is «يوم» + this). Now `HERO_TITLE_HL` |
@@ -258,7 +258,7 @@ Text is exactly what the site shows today; nothing was changed.
 
 | Key | Text | Where used |
 |---|---|---|
-| HERO-TEXT (new draft) | ثلاثة أيام من المنافسات الفردية على ثلاث بطولات، مع مناطق لعب حر وتجارب واقع افتراضي. نافس على المسرح الرئيسي أمام الجمهور. | hero paragraph (replaces the 1-day/teams text) |
+| HERO-TEXT (new draft) | ثلاثة أيام من المنافسات الفردية في ثلاث بطولات، مع منطقة للعب الحر وتجارب واقع افتراضي. نافس على المسرح الرئيسي أمام الجمهور. | hero paragraph (replaces the 1-day/teams text) · DRAFT — needs owner review (wording edited 2026-12-07) |
 | HERO-BTN-SCHEDULE / SEC-SCHEDULE | جدول الفعالية | hero button + schedule heading |
 | SEC-GAMES-LEAD (new draft) | ثلاث بطولات بنظام خروج المغلوب، والنهائيات كلها على المسرح الرئيسي. | games section lead ("three" instead of "four") |
 | HERO-STATS (new draft) | 3 بطولات · 6 مناطق تجربة · 3 أيام | hero stats (middle one is KEEP) |
@@ -270,35 +270,35 @@ Text is exactly what the site shows today; nothing was changed.
 | STAFF-SEARCH | بحث | door-staff guest search |
 | STAFF-SIGNED-IN | مسجّل الدخول باسم {user} | DRAFT — needs owner review (staff bar) |
 | STAFF-LOGOUT | تسجيل الخروج | DRAFT — needs owner review (staff bar) |
-| STAFF-LOGIN-INVALID | (English) Please enter the correct username, password and authentication code for a staff account. All fields may be case-sensitive. | DRAFT — needs owner review. Staff login failure message (core/staff_login.py); the staff admin is English (USE_I18N=False), hence no Arabic |
+| STAFF-LOGIN-INVALID | (English) Please enter the correct username, password, and authentication code for a staff account. All fields may be case-sensitive. | DRAFT — needs owner review. Staff login failure message (core/staff_login.py); the staff admin is English (USE_I18N=False), hence no Arabic · wording edited 2026-12-07 |
 | STAFF-LOGIN-THROTTLED | (English) Too many failed sign-in attempts. Please wait a few minutes and try again. | DRAFT — needs owner review. Staff login throttle message (core/staff_login.py) |
 | STAFF-MATCH | مباراة {n} | DRAFT — needs owner review (results: match label inside a round) |
 | STAFF-PICK-WINNER | اختر الفائز | DRAFT — needs owner review (results) |
 | STAFF-SCORE | النتيجة (اختياري) | DRAFT — needs owner review (results: score field label) |
 | STAFF-SAVE-RESULT | حفظ النتيجة | DRAFT — needs owner review (results: submit button) |
-| STAFF-RESULT-SAVED | تم حفظ النتيجة — تأهّل {winner} | DRAFT — needs owner review (results: confirmation) |
+| STAFF-RESULT-SAVED | تم حفظ النتيجة — الفائز: {winner} | DRAFT — needs owner review (results: confirmation) · wording edited 2026-12-07 |
 | STAFF-NO-PENDING | لا توجد مباريات بانتظار نتيجة حاليًا | DRAFT — needs owner review (results: empty state) |
 | STAFF-ALL-GAMES | كل الألعاب | DRAFT — needs owner review (results: game filter) |
 | STAFF-ERR-WINNER | اختر أحد اللاعبَين قبل الحفظ | DRAFT — needs owner review (results: validation) |
 | STAFF-ERR-SAVE | تعذّر حفظ النتيجة — حدّث الصفحة وحاول مجددًا | DRAFT — needs owner review (results: save failed (e.g. already entered)) |
-| STAFF-TOKEN | رمز الدعوة أو رابطها | DRAFT — needs owner review (check-in: manual entry label) |
-| STAFF-LOOKUP | عرض الدعوة | DRAFT — needs owner review (check-in: look up before confirming) |
-| STAFF-VERIFY-ID | تحقّق من هوية الضيف قبل التأكيد | DRAFT — needs owner review (check-in: reminder on the guest card) |
+| STAFF-TOKEN | رمز الدعوة أو البطاقة أو الرابط | DRAFT — needs owner review (check-in: manual entry label) · wording edited 2026-12-07 |
+| STAFF-LOOKUP | تحقّق من الرمز | DRAFT — needs owner review (check-in: look up before confirming) · wording edited 2026-12-07 |
+| STAFF-VERIFY-ID | تحقّق من الهوية قبل التأكيد | DRAFT — needs owner review (check-in: reminder on the guest card) · wording edited 2026-12-07 |
 | STAFF-CONFIRM-CHECKIN | تأكيد الحضور | DRAFT — needs owner review (check-in: confirm button) |
 | STAFF-CHECKED-BY | بواسطة {user} | DRAFT — needs owner review (check-in: who checked the guest in) |
 | STAFF-SEARCH-HINT | ابحث باسم الضيف أو الجهة | DRAFT — needs owner review (check-in: search field) |
 | STAFF-NO-RESULTS | لا توجد نتائج مطابقة | DRAFT — needs owner review (check-in: empty search) |
 | STAFF-SELECT | اختيار | DRAFT — needs owner review (check-in: pick a guest from the list) |
-| STAFF-NEXT-GUEST | الضيف التالي | DRAFT — needs owner review (check-in: back to an empty form) |
+| STAFF-NEXT-GUEST | التالي | DRAFT — needs owner review (check-in: back to an empty form) · wording edited 2026-12-07 |
 | BRACKET-AUTO | يتحدّث الجدول تلقائيًا | DRAFT — needs owner review (live badge on /bracket/<game>/) |
 | MATCH-NO | م{n} | DRAFT — match number badge on the bracket (1–15), from the owner-side bracket mock-up |
 | WINNER-OF | فائز م{n} | DRAFT — placeholder in an undecided bracket slot |
 | FINAL-MATCH | المباراة النهائية | DRAFT — centre card of the bracket |
-| BRACKET-META | {players} لاعبًا · {matches} مباراة | DRAFT — bracket header line |
+| BRACKET-META | اللاعبون: {players} · المباريات: {matches} | DRAFT — needs owner review (bracket header line; wording edited 2026-12-07) |
 | ROUND-DAYS | R16: اليوم الأول · QF: اليوم الثاني · SF: اليوم الثاني · Final: اليوم الثالث · الجامعة | DRAFT — from the bracket mock-up; **depends on DEC-01** (final dates/venue) |
-| STAFF-SCAN-START | مسح رمز الدعوة بالكاميرا | DRAFT — needs owner review (check-in scanner button) |
+| STAFF-SCAN-START | مسح الرمز بالكاميرا | DRAFT — needs owner review (check-in scanner button) · wording edited 2026-12-07 |
 | STAFF-SCAN-STOP | إيقاف الكاميرا | DRAFT — needs owner review |
-| STAFF-SCAN-HINT | وجّه الكاميرا نحو رمز QR في الدعوة | DRAFT — needs owner review |
+| STAFF-SCAN-HINT | وجّه الكاميرا نحو رمز QR في الدعوة أو بطاقة الدخول | DRAFT — needs owner review · wording edited 2026-12-07 |
 | BADGE-TITLE | بطاقة الدخول | DRAFT — needs owner review (entry badge heading; also the manage-page link to it) |
 | BADGE-PLAYER | لاعب | DRAFT — needs owner review (badge kind label: player) |
 | BADGE-GUEST | ضيف | DRAFT — needs owner review (badge kind label: VIP guest) |
@@ -306,7 +306,7 @@ Text is exactly what the site shows today; nothing was changed.
 | BADGE-HINT | أبرز رمز QR عند بوابة الدخول | DRAFT — needs owner review (line under the badge QR) |
 | STAFF-SCAN-ERROR | تعذّر تشغيل الكاميرا — استخدم إدخال الرمز أو البحث بالاسم | DRAFT — needs owner review (camera denied/unavailable) |
 | STAFF-OR | أو | DRAFT — divider between scanner and manual entry |
-| INVITE-STATUS | created: لم تُرسل · sent: مرسلة · checked_in: حضر · revoked: ملغاة | DRAFT — needs owner review (door-staff status chips) |
+| INVITE-STATUS | created: لم تُرسل · sent: مرسلة · checked_in: تم الحضور · revoked: ملغاة | DRAFT — needs owner review (door-staff status chips) · wording edited 2026-12-07 |
 | PRINT-HINT | اطبع هذه الصفحة من المتصفح (Ctrl+P أو ⌘P) على ورق A4. | DRAFT — needs owner review (print kit 2026-12-07: on-screen hint on the player/guest list pages; not printed) |
 | PRINT-HINT-BRACKET | اطبع هذه الصفحة من المتصفح (Ctrl+P أو ⌘P) على ورق A4 بالعرض. كل بطولة في صفحة. | DRAFT — needs owner review (print kit: on-screen hint on the bracket sheets page; not printed) |
 | PRINT-AS-OF | تاريخ الطباعة: {time} | DRAFT — needs owner review (print kit: printed on every sheet so staff know which copy is newest) |
@@ -318,13 +318,13 @@ Text is exactly what the site shows today; nothing was changed.
 | PRINT-GUEST-NAME | اسم الضيف | DRAFT — needs owner review (print kit: guest list column) |
 | PRINT-ORG | الجهة | DRAFT — needs owner review (print kit: guest list column; same word as STAFF-SEARCH-HINT) |
 | Seed game names | روكيت ليج · فيفا · كول أوف ديوتي · تيكن · فالورانت | candidate games (data; editable in admin) |
-| GAMES-PENDING-VOTE | الألعاب النهائية تُعتمد بعد انتهاء التصويت العام. | note under the tournaments grid |
-| COUNTDOWN-LABEL | ينطلق الحدث بعد | hero countdown (design rev 2) |
+| GAMES-PENDING-VOTE | تُعتمد قائمة الألعاب بعد انتهاء التصويت العام. | note under the tournaments grid · DRAFT — needs owner review (wording edited 2026-12-07) |
+| COUNTDOWN-LABEL | تنطلق الفعالية بعد | hero countdown (design rev 2) · DRAFT — needs owner review (wording edited 2026-12-07) |
 | COUNTDOWN-TBA | يُعلن التاريخ قريبًا | hero countdown, until DEC-01 |
 | COUNTDOWN-UNITS | يوم · ساعة · دقيقة · ثانية | countdown cells |
 | STAT-CAPTIONS | بطولات رئيسية · لاعبًا متنافسًا · مناطق تجربة · أيام متواصلة | big-stats band (3 / 48 / 6 / 3) |
 | PATH-PLAYERS | للاعبين — نافس في البطولات | dual-path section title (body reuses JOIN-TEXT) |
-| PATH-FANS | للجمهور — عيش الأجواء | dual-path section title (body reuses the KEEP FAQ spectator answer) |
+| PATH-FANS | للجمهور — عِش الأجواء | dual-path section title (body reuses the KEEP FAQ spectator answer) · DRAFT — needs owner review (wording edited 2026-12-07) |
 | TIER-DIAMOND / GOLD / SILVER | الراعي الماسي · الراعي الذهبي · الراعي الفضي · شريك مشارك | tiered sponsor rows (tiers are FACT from the brief) |
 | LIVE-NOW | مباشر الآن | live match bar (event days only) |
 | LIVE-WATCH | تابع البث | live match bar stream link |
@@ -348,23 +348,23 @@ voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), signal
 | PRIVACY-S2-TITLE | البيانات التي نجمعها | DRAFT — needs owner review |
 | PRIVACY-S2-P1 | عند التسجيل في البطولات: الاسم الكامل، ورقم الجوال، ومعرّف اللاعب في اللعبة، والبريد الإلكتروني إن أدخلته (اختياري). | DRAFT — needs owner review |
 | PRIVACY-S2-P2 | عند إرسال نموذج التسجيل: نحتفظ ببصمة مشفّرة بمفتاح سرّي لعنوان الشبكة ونوع المتصفح ورقم الجوال، للحدّ من التسجيل الآلي والمتكرر، ونحذفها مع بقية بيانات التسجيل. | DRAFT — needs owner review (added 2026-11-13: the registration form now keeps HMAC hashes of IP, user agent and phone for its rate limit — registration/abuse.py; deleted by purge_pii. Reworded 2026-11-13 after review: no longer says the fingerprint "cannot be reversed" — it is a keyed hash, and whoever holds the key (`SIGNALS_SALT`) could test guesses against it, a phone number especially; that only stops being possible once the key is deleted at end of life. PRIVACY-S2-P3 makes the same claim for the vote and needs the same owner decision.) |
-| PRIVACY-S2-P3 | عند التصويت: لا نطلب منك أي بيانات شخصية. نحتفظ ببصمة مشفّرة لا يمكن عكسها لعنوان الشبكة ونوع المتصفح، للحدّ من التصويت المتكرر، ولا نحفظ عنوان الشبكة نفسه. | DRAFT — needs owner review |
+| PRIVACY-S2-P3 | عند التصويت: لا نطلب منك أي بيانات شخصية. نحتفظ ببصمة مشفّرة بمفتاح سرّي لعنوان الشبكة ونوع المتصفح، للحدّ من التصويت المتكرر، ولا نحفظ عنوان الشبكة نفسه. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S2-P4 | لضيوف الدعوات الخاصة: الاسم والجهة ووسيلة التواصل التي تزوّدنا بها الجهة المنظِّمة. | DRAFT — needs owner review |
 | PRIVACY-S2-P5 | لا نطلب رقم الهوية الوطنية أو الإقامة، ولا نجمع أي بيانات دفع. | DRAFT — needs owner review |
 | PRIVACY-S3-TITLE | لماذا نجمعها | DRAFT — needs owner review |
-| PRIVACY-S3-P1 | لتنظيم البطولات وإدارة المقاعد وقائمة الانتظار، والتواصل معك بشأن مشاركتك، وتنظيم دخول الضيوف، وحماية التصويت من التلاعب. | DRAFT — needs owner review |
+| PRIVACY-S3-P1 | لتنظيم البطولات وإدارة المقاعد وقائمة الانتظار، والتواصل معك بشأن مشاركتك، وتنظيم دخول الضيوف، وحماية التسجيل والتصويت من التلاعب. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S3-P2 | لا نستخدم بياناتك في التسويق، ولا نبيعها لأي جهة. | DRAFT — needs owner review |
 | PRIVACY-S4-TITLE | ما يظهر للعامة | DRAFT — needs owner review |
-| PRIVACY-S4-P1 | تعرض جداول المباريات ونتائجها اسم اللاعب في اللعبة (Gamer Tag) فقط، ولا يظهر اسمك الكامل أو رقم جوالك. | DRAFT — needs owner review |
+| PRIVACY-S4-P1 | تعرض جداول المباريات ونتائجها معرّف اللاعب في اللعبة (Gamer Tag) فقط، ولا يظهر اسمك الكامل أو رقم جوالك. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S5-TITLE | ملفات تعريف الارتباط (الكوكيز) | DRAFT — needs owner review |
-| PRIVACY-S5-P1 | تستخدم صفحة التصويت ملف تعريف ارتباط واحدًا لمنع تكرار التصويت من المتصفح نفسه، وتنتهي صلاحيته بعد 14 يومًا. وتستخدم الصفحة أداة Cloudflare Turnstile للتحقق من أن المصوّت ليس برنامجًا آليًا. | DRAFT — needs owner review |
+| PRIVACY-S5-P1 | تستخدم نماذج التصويت والتسجيل ملف تعريف ارتباط أمنيًا لحمايتها من الطلبات المزوّرة. وتستخدم صفحة التصويت ملفًا ثانيًا لمنع تكرار التصويت من المتصفح نفسه، وتنتهي صلاحيته بعد 14 يومًا. ويستخدم نموذجا التصويت والتسجيل أداة Cloudflare Turnstile للتحقق من أن المستخدم ليس برنامجًا آليًا. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S5-P2 | لا نستخدم ملفات تتبّع أو أدوات إعلانية. | DRAFT — needs owner review |
 | PRIVACY-S6-TITLE | أين تُحفظ البيانات ومن يطّلع عليها | DRAFT — needs owner review |
 | PRIVACY-S6-P1 | تُحفظ البيانات على خوادم داخل المملكة العربية السعودية [يُؤكَّد بعد اعتماد الاستضافة]، ويمر الاتصال بالموقع عبر خدمة Cloudflare لحمايته وتسريعه. | DRAFT — needs owner review |
 | PRIVACY-S6-P2 | يطّلع على بيانات التسجيل فريق التنظيم المخوَّل فقط، وقد نشارك قوائم المشاركين والنتائج مع الاتحاد السعودي للرياضات الإلكترونية لأغراض تنظيم الفعالية دون غيرها. | DRAFT — needs owner review |
 | PRIVACY-S7-TITLE | مدة الاحتفاظ بالبيانات | DRAFT — needs owner review |
 | PRIVACY-S7-P1 | نحذف بيانات اللاعبين والضيوف خلال [30–90] يومًا من انتهاء الفعالية. | DRAFT — needs owner review |
-| PRIVACY-S7-P2 | نحذف البيانات المؤقتة المرتبطة بالتصويت بعد 14 يومًا من إغلاقه، وتصبح البصمات المتبقية غير قابلة للربط بأي شخص عند انتهاء المشروع. | DRAFT — needs owner review |
+| PRIVACY-S7-P2 | نحذف البيانات المؤقتة المرتبطة بالتصويت بعد 14 يومًا من إغلاقه، وتصبح البصمات المتبقية غير قابلة للربط بأي شخص عند حذف المفتاح السرّي مع بقية بيانات المشاركين. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S8-TITLE | حقوقك | DRAFT — needs owner review |
 | PRIVACY-S8-P1 | يحق لك الاطلاع على بياناتك، وطلب تصحيحها أو حذفها، وسحب موافقتك في أي وقت. | DRAFT — needs owner review |
 | PRIVACY-S8-P2 | يمكنك الانسحاب من البطولة عبر رابط الإدارة الخاص بك، ولأي طلب آخر راسلنا على [البريد الإلكتروني للتواصل]. | DRAFT — needs owner review |
