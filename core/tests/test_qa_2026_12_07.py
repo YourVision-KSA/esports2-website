@@ -164,7 +164,7 @@ def test_fill_handles_two_placeholders():
 def test_vote_form_number_is_inside_the_sentence(client, candidate_games):
     set_phase(Phase.VOTE)
     body = client.get("/vote/").content.decode()
-    assert re.search(r"اختر\s*<b[^>]*>3</b>\s*ألعاب من القائمة", body)
+    assert re.search(r"اختر\s*<b[^>]*>3</b>\s*من القائمة", body)
 
 
 def test_vote_results_values_sit_after_their_labels(client):
@@ -174,14 +174,13 @@ def test_vote_results_values_sit_after_their_labels(client):
     assert re.search(r"مستبعدة:\s*<span[^>]*>0</span>", body)
 
 
-def test_manage_page_confirmed_shows_game_name_before_the_exclamation(
-    client, game, phase_registration
-):
+def test_manage_page_confirmed_shows_game_name_in_the_sentence(client, game, phase_registration):
     _, token = services.register(
         full_name="P", phone="+966550000001", email="", game=game, game_player_id="t1"
     )
     body = client.get(f"/r/{token}/").content.decode()
-    assert "تم تأكيد تسجيلك في روكيت ليج!" in body
+    assert "تم تأكيد تسجيلك في روكيت ليج" in body
+    assert "في !" not in body
 
 
 def test_manage_page_waitlist_position_is_inside_the_parentheses(client, game, phase_registration):

@@ -187,4 +187,4 @@ def test_already_checked_in_keeps_the_time_inside_its_brackets(door_client):
     body = door_client.post(
         "/staff/checkin/", {"action": "confirm", "token": inv.token}
     ).content.decode()
-    assert re.search(r"مستخدمة مسبقًا \(<span dir=\"ltr\">\d\d:\d\d</span>\)", body)
+    assert re.search(r"سُجّل الحضور مسبقًا \(<span dir=\"ltr\">\d\d:\d\d</span>\)", body)
