@@ -875,6 +875,9 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
   .print-hint, .print-tabs { display: none !important; }
   .print-kit { max-width: none; padding: 0; display: block; }
   .print-sheet { page: list-sheet; break-after: page; }  /* one game per sheet of paper */
+  /* A list longer than one page: repeat the sheet's padding on every page, so rows never
+     touch the paper edge (page margins are 0, see above). Column headers repeat by default. */
+  .print-sheet { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .print-sheet:last-child { break-after: auto; }
   .print-landscape { page: bracket-sheet; }
 }

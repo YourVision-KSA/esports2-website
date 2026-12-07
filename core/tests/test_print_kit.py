@@ -204,6 +204,12 @@ def test_player_list_has_confirmed_players_with_phones_one_page_per_game(client,
         player=make_player(1), game=game, status=Registration.Status.WAITLISTED,
         waitlist_position=1, game_player_id="waiting-tag",
     )  # fmt: skip
+    gone = [
+        Registration.objects.create(
+            player=make_player(2 + i), game=game, status=status, game_player_id=f"gone-{i}"
+        )
+        for i, status in enumerate([Registration.Status.WITHDRAWN, Registration.Status.REMOVED])
+    ]
     Game.objects.create(slug="fifa", name_ar="فيفا", status=Game.Status.CONFIRMED)
     login_admin(client)
     body = client.get(PLAYERS).content.decode()
@@ -213,7 +219,8 @@ def test_player_list_has_confirmed_players_with_phones_one_page_per_game(client,
         assert r.player.full_name in sheets[0]
         assert r.player.phone in sheets[0]
         assert r.game_player_id in sheets[0]
-    assert waiting.game_player_id not in body and waiting.player.phone not in body
+    for r in [waiting, *gone]:  # only CONFIRMED seats are printed
+        assert r.game_player_id not in body and r.player.phone not in body
     assert CONTENT["PRINT_CONTROLLED"] in sheets[0]
     assert CONTENT["STAFF_NO_RESULTS"] in sheets[1]  # a game with nobody confirmed
 
@@ -284,6 +291,8 @@ def test_print_css_uses_a4_without_browser_headers_and_a_page_per_game():
     assert ".print-sheet { page: list-sheet; break-after: page; }" in print_kit  # 1 game/page
     lists = css.split("@page list-sheet", 1)[1].split("}", 1)[0]
     assert "size: A4 portrait" in lists and "margin: 0" in lists
+    # a list longer than one page keeps its white border on page 2 (review 2026-12-07)
+    assert "box-decoration-break: clone" in print_kit
 
 
 def test_print_pages_never_print_the_staff_bar_or_hint(client):
