@@ -63,7 +63,9 @@ class RegistrationForm(forms.Form):
         if game and game.player_id_label_ar:
             self.fields["game_player_id"].label = game.player_id_label_ar
         else:
-            self.fields["game_player_id"].label = "Gamer Tag"
+            # No per-game label set in admin: Arabic fallback from docs/content-ar.md
+            # (PRINT-GAMERTAG), never an English literal.
+            self.fields["game_player_id"].label = CONTENT["PRINT_GAMERTAG"]
 
     def clean_phone(self):
         try:

@@ -192,3 +192,15 @@ def test_smtp_failure_never_affects_registration(game):
     registration.refresh_from_db()
     assert registration.status == Registration.Status.CONFIRMED
     assert OutboxEmail.objects.get().status == OutboxEmail.Status.QUEUED
+
+
+def test_gamertag_label_uses_game_label_or_arabic_fallback(game):
+    from core.content import CONTENT
+    from registration.forms import RegistrationForm
+
+    game.player_id_label_ar = "معرّف اللاعب"
+    assert RegistrationForm(game=game).fields["game_player_id"].label == "معرّف اللاعب"
+    game.player_id_label_ar = ""
+    label = RegistrationForm(game=game).fields["game_player_id"].label
+    assert label == CONTENT["PRINT_GAMERTAG"]  # Arabic, never the English "Gamer Tag" literal
+    assert label != "Gamer Tag"
