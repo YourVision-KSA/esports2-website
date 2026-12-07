@@ -133,6 +133,35 @@ Order agreed — code work that did NOT wait on owner decisions:
       `/staff/print/vips/` (admin only, audit-logged on every view, no-store; the VIP sheet
       has no contact details). New DRAFT strings PRINT-* in content-ar.md — need owner
       review. Runbook: docs/operations.md → Event days.
+- [x] **QA gate-readiness audit + fixes** (2026-12-07, PR #32): G1/G2/G3 audited — every
+      code requirement is met; the gates are blocked only by owner decisions and GCP/Cloudflare.
+      Fixed: Arabic form errors (were Django's English), staff pages redirect an expired
+      session to the login (was a dead-end 403), phase-gated POSTs show the Arabic closed page,
+      `{% fill %}` tag puts placeholder values in the right place (e.g. the vote page showed the
+      number after the final full stop), Arabic status words in the manage-link email,
+      code-only strings documented in content-ar.md, `/vote/` routes corrected. 26 tests.
+- [x] **Badge print button under the production CSP** (2026-12-07, PR #35): the inline
+      `onclick` was blocked by the CSP (no `'unsafe-inline'`); now wired from `main.js`, and a
+      template scan test forbids inline handlers/scripts.
+- [x] **Editorial review of all 146 DRAFT strings** (2026-12-07, PR #34): 103 ready as-is,
+      32 corrected (privacy-notice accuracy on cookies/Turnstile, door labels now cover player
+      badges, number–noun grammar, terminology), 11 need owner facts. Still DRAFT — the owner
+      approves. Owner decision pack (Arabic): https://claude.ai/artifact/5ncEvLnswGaHoFvnfi67Vb
+- [x] Dependabot 2026-12-07: merged ruff 0.17.6 (#29) and sharp 0.35.6 (#30); vite 8 (#31),
+      node 26 (#23), python 3.15 (#15) still held until after the event.
+
+## ⬜ Remaining — code (small, known)
+
+- [ ] Gamer-tag label falls back to the English literal "Gamer Tag" when a game has no
+      `player_id_label_ar` (registration/forms.py) — set the label for every game in admin,
+      or add a DRAFT Arabic fallback.
+- [ ] Draw with ≤ 7 confirmed players leaves at least one round-of-16 match with no players
+      at all (bracket/draw.py deals 8 first seats), so it never produces a winner: its
+      quarter-final opponent waits forever and the sheets show «فائز مN» for it. 8–16 players
+      are fine (byes become forfeit wins). Only matters if a game runs badly under-filled —
+      decide before the draw (fix: auto-advance past an empty match, or a smaller bracket).
+- [ ] Before G2: decide whether to hide the home-page sponsor block while it only shows
+      «[شعار]» placeholders (owner decision in the decision pack).
 
 ## ⬜ Remaining — needs an owner decision or content (Your Vision)
 
@@ -141,7 +170,10 @@ Order agreed — code work that did NOT wait on owner decisions:
   - [ ] DEC-03 vote definition (game list, choices per ballot, window, counting-rules text)
   - [ ] DEC-04 final domain + who owns the Cloudflare account
   - [ ] DEC-05 GCP billing account owner
-  - [ ] DEC-02, DEC-06..09, DEC-11..14 (see the decision log table)
+  - [ ] DEC-17 repository visibility — NOTE: on the free org plan, making the repo private
+        silently disables the `main` ruleset and the `production` environment approval gate
+        (part of the M2 hardening); private needs GitHub Team. See the decision pack.
+  - [ ] DEC-02, DEC-06..09, DEC-11..14, DEC-16 (see the decision log table)
 - [ ] Get owner sign-off on the design **with the new logo colours** (rev 4, branch `dev-yousef`)
 - [ ] **DEC-02**: the logo says «تجمع الرياضات الإلكترونية» but SITE-NAME / hero title say
       «يوم الرياضات الإلكترونية» — ask which name the site uses (one-line change after)
