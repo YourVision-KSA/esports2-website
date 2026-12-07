@@ -89,6 +89,14 @@ def register(
     return registration, raw_token
 
 
+def _status_ar(registration: Registration) -> str:
+    """Arabic status word for the email (get_status_display() is English). The email is only
+    queued at sign-up, so the status is always confirmed or waitlisted."""
+    if registration.status == Registration.Status.WAITLISTED:
+        return CONTENT["EMAIL_STATUS_WAITLISTED"]
+    return CONTENT["EMAIL_STATUS_CONFIRMED"]
+
+
 def _queue_manage_link_email(player: Player, registration: Registration, raw_token: str):
     outbox.queue(
         to_email=player.email,
@@ -96,7 +104,7 @@ def _queue_manage_link_email(player: Player, registration: Registration, raw_tok
         body_text=CONTENT["EMAIL_MANAGE_BODY"].format(
             name=player.full_name,
             game=registration.game.name_ar,
-            status=registration.get_status_display(),
+            status=_status_ar(registration),
             manage_url=manage_url(raw_token),
         ),
     )

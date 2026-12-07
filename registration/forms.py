@@ -1,5 +1,7 @@
 """Registration form. Labels come from core/content.py (CLAUDE.md rule 1)."""
 
+import copy
+
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils.html import format_html
@@ -21,6 +23,29 @@ def _consent_label():
     )
 
 
+def _arabic_errors(field: forms.Field) -> forms.Field:
+    """Give a field Arabic error messages for every error a visitor can trigger.
+
+    The site runs with USE_I18N = False (strings come from core/content.py, not gettext),
+    so Django's built-in messages would show in English on this Arabic form. We override
+    the field's own messages and the validators that carry their own English text.
+    """
+    field.error_messages["required"] = CONTENT["ERR_REQUIRED"]
+    field.error_messages["invalid"] = CONTENT["ERR_INVALID_VALUE"]
+    # Copy first: Django shares validator instances between form instances.
+    field.validators = [copy.copy(v) for v in field.validators]
+    for validator in field.validators:
+        code = getattr(validator, "code", "")
+        if code == "max_length":
+            # MaxLengthValidator formats its message with %(limit_value)s; ours uses {max}.
+            validator.message = CONTENT["ERR_MAX_LENGTH"].replace("{max}", "%(limit_value)s")
+        elif code == "null_characters_not_allowed":
+            validator.message = CONTENT["ERR_INVALID_VALUE"]
+        elif code == "invalid" and isinstance(field, forms.EmailField):
+            validator.message = CONTENT["ERR_EMAIL_INVALID"]
+    return field
+
+
 class RegistrationForm(forms.Form):
     full_name = forms.CharField(max_length=120, label=CONTENT["REG_FIELD_NAME"])
     phone = forms.CharField(max_length=20, label=CONTENT["REG_FIELD_PHONE"])
@@ -30,6 +55,10 @@ class RegistrationForm(forms.Form):
 
     def __init__(self, *args, game=None, **kwargs):
         super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            _arabic_errors(field)
+        self.fields["email"].error_messages["invalid"] = CONTENT["ERR_EMAIL_INVALID"]
+        self.fields["consent"].error_messages["required"] = CONTENT["ERR_CONSENT_REQUIRED"]
         self.fields["consent"].label = _consent_label()
         if game and game.player_id_label_ar:
             self.fields["game_player_id"].label = game.player_id_label_ar

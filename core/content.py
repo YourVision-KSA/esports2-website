@@ -130,6 +130,13 @@ CONTENT = {
     # DRAFT — needs owner review (audit 2026-11-13: app-side registration rate limit)
     "REG_RATE_LIMITED": "وصلنا عدد كبير من محاولات التسجيل من هذا الجهاز أو هذه الشبكة — يُرجى المحاولة لاحقًا، أو التواصل مع المنظمين.",
     "REG_CLOSED": "التسجيل مغلق حاليًا",
+    # Form validation messages (DRAFT — needs owner review; added 2026-12-07 so no English
+    # Django default ever shows on the Arabic form; USE_I18N stays off by design)
+    "ERR_REQUIRED": "هذا الحقل مطلوب",
+    "ERR_EMAIL_INVALID": "أدخل بريدًا إلكترونيًا صحيحًا",
+    "ERR_MAX_LENGTH": "الحد الأقصى {max} حرفًا",
+    "ERR_INVALID_VALUE": "القيمة المُدخلة غير صالحة",
+    "ERR_CONSENT_REQUIRED": "يجب الموافقة على سياسة الخصوصية للمتابعة",
     "REG_WITHDRAW": "الانسحاب من البطولة",
     "REG_WITHDRAW_CONFIRM": "هل أنت متأكد؟ سيُعطى مقعدك لأول لاعب في قائمة الانتظار.",
     "REG_WITHDRAWN": "تم الانسحاب. نراك في مناطق اللعب الحر!",
@@ -139,6 +146,9 @@ CONTENT = {
         "أهلًا {name}، تم استلام تسجيلك في بطولة {game}. حالة التسجيل: {status}. "
         "لإدارة تسجيلك أو الانسحاب، استخدم هذا الرابط الخاص بك ولا تشاركه مع أحد: {manage_url}"
     ),
+    # Registration status words used inside the email (DRAFT — needs owner review)
+    "EMAIL_STATUS_CONFIRMED": "مؤكد",
+    "EMAIL_STATUS_WAITLISTED": "في قائمة الانتظار",
     # Bracket (all DRAFT) ---------------------------------------------------
     "BRACKET_TITLE": "جدول المباريات والنتائج",
     "ROUND_NAMES": {1: "دور الـ16", 2: "ربع النهائي", 3: "نصف النهائي", 4: "النهائي"},
@@ -170,6 +180,10 @@ CONTENT = {
     "UNIT_HOUR": "ساعة",
     "UNIT_MIN": "دقيقة",
     "UNIT_SEC": "ثانية",
+    # Moved from home.html literals (2026-12-07); same text, DRAFT — needs owner review
+    "HERO_TITLE_LEAD": "يوم",
+    "HERO_TITLE_HL": "الرياضات الإلكترونية",
+    "CHIP_KNOCKOUT": "خروج المغلوب",
     "TICKER": ["١٦ لاعبًا لكل بطولة", "النهائيات على المسرح الرئيسي", "الدخول للجمهور مجاني"],
     "STATS_BAND": [
         ("3", "بطولات رئيسية"),
