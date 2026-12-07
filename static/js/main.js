@@ -36,6 +36,40 @@
     btn.addEventListener("click", function () { window.print(); });
   });
 
+  /* ---- copy buttons: [data-copy="#id"] copies that element's text (the manage link on the
+     registration page). The button ships `hidden` and is shown only here, so a browser
+     without JavaScript never sees a button that does nothing. navigator.clipboard needs a
+     secure context; the fallback selects the text and uses execCommand("copy"). The
+     confirmation goes to the sibling .copy-status (a role="status" live region). */
+  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+    var source = document.querySelector(btn.getAttribute("data-copy"));
+    if (!source) return;
+    var status = btn.parentNode.querySelector(".copy-status");
+    var done = function () {
+      if (status) {
+        status.textContent = btn.getAttribute("data-copied") || "";
+        setTimeout(function () { status.textContent = ""; }, 4000);
+      }
+    };
+    var fallback = function () {
+      var range = document.createRange();
+      range.selectNodeContents(source);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range); // leaves the link selected: the visitor can copy it by hand if this fails
+      try { if (document.execCommand("copy")) done(); } catch (e) { /* selection stays */ }
+    };
+    btn.hidden = false;
+    btn.addEventListener("click", function () {
+      var text = source.textContent.trim();
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
   if (!("IntersectionObserver" in window)) return;
 
   /* ---- section reveals: .reveal rises+fades on first entry. */

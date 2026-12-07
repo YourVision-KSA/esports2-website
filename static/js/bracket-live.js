@@ -18,7 +18,7 @@
   var SLOW = 60000;
   var MAX_BACKOFF = 120000;
   var api = root.getAttribute("data-api");
-  var labels = { pending: root.getAttribute("data-pending"), forfeit: root.getAttribute("data-forfeit") };
+  var labels = { pending: root.getAttribute("data-pending"), forfeit: root.getAttribute("data-forfeit"), bye: root.getAttribute("data-bye") };
   var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var badge = root.querySelector(".bracket-live");
   var champion = root.querySelector("[data-champion]");
@@ -79,7 +79,7 @@
       cell.classList.toggle("done", m.status !== "pending");
       cell.classList.toggle("has1", !!m.p1);
       cell.classList.toggle("has2", !!m.p2);
-      var text = m.status === "pending" ? labels.pending : m.status === "forfeit" ? labels.forfeit : m.score || "";
+      var text = m.status === "pending" ? labels.pending : m.status === "forfeit" ? (cell.hasAttribute("data-bye") ? labels.bye : labels.forfeit) : m.score || "";
       changed = setStatus(st, m.status, text) || changed;
       if (changed) flash(cell);
     });

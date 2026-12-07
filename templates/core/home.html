@@ -11,7 +11,8 @@
   <img class="hero-bg" src="{% static 'img/arena.jpg' %}" alt="" aria-hidden="true">
   <div class="hero-shade" aria-hidden="true"></div>
   <div class="hero-word" aria-hidden="true" dir="ltr">GAME ON</div>
-  <div class="hero-rail" aria-hidden="true" dir="ltr">REGISTER NOW ↓</div>
+  {# Decorative rail: only while registration is actually open (it said "REGISTER NOW" after closing). #}
+  {% if registration_open %}<div class="hero-rail" aria-hidden="true" dir="ltr">REGISTER NOW ↓</div>{% endif %}
 
   <div class="wrap" style="position: relative;">
     <nav class="nav">
@@ -23,10 +24,11 @@
         <li><a href="#schedule">{{ content.NAV_SCHEDULE }}</a></li>
         <li><a href="#prizes">{{ content.NAV_PRIZES }}</a></li>
         <li><a href="#faq">{{ content.NAV_FAQ }}</a></li>
-        {% if phase == "event" or phase == "archive" %}<li><a href="/bracket/">{{ content.BRACKET_TITLE }}</a></li>{% endif %}
         <li>
           {% if phase == "vote" %}<a class="cta" href="/vote/">{{ content.HERO_BTN_VOTE }}</a>
-          {% else %}<a class="cta" href="{% if registration_open %}/register/{% else %}#join{% endif %}">{{ content.HERO_BTN_REGISTER }}</a>{% endif %}
+          {% elif registration_open %}<a class="cta" href="/register/">{{ content.HERO_BTN_REGISTER }}</a>
+          {% elif phase == "event" or phase == "archive" %}<a class="cta" href="/bracket/">{{ content.BRACKET_TITLE }}</a>
+          {% else %}<a class="cta" href="#join">{{ content.HERO_BTN_REGISTER }}</a>{% endif %}
         </li>
       </ul>
     </nav>
@@ -165,7 +167,9 @@
         <span class="label" style="color: var(--accent);" dir="ltr">FOR PLAYERS</span>
         <h3>{{ content.PATH_PLAYERS }}</h3>
         <p>{{ content.JOIN_TEXT }}</p>
-        <a class="btn btn-primary" href="{% if registration_open %}/register/{% else %}#join{% endif %}">{{ content.HERO_BTN_REGISTER }}</a>
+        {% if registration_open %}<a class="btn btn-primary" href="/register/">{{ content.HERO_BTN_REGISTER }}</a>
+        {% elif phase == "event" or phase == "archive" %}<a class="btn btn-primary" href="/bracket/">{{ content.BRACKET_TITLE }}</a>
+        {% else %}<a class="btn btn-primary" href="#join">{{ content.HERO_BTN_REGISTER }}</a>{% endif %}
       </div>
     </div>
     <div class="path-card reveal">
@@ -276,6 +280,9 @@
 </div>
 
 <!-- ===== Join CTA ===== -->
+{% comment %}Registration is over once the event starts: the "reserve your seat" panel (and its
+"coming soon" fallback) would be false, so it is left out; the CTAs above point to the bracket.{% endcomment %}
+{% if phase != "event" and phase != "archive" %}
 <div id="join" class="wrap" style="padding-block-end: 88px;">
   <div class="join-panel reveal">
     <span class="label" style="font-family: var(--num); font-weight: 700; font-size: 12px; letter-spacing: 0.22em; color: var(--accent);" dir="ltr">JOIN GAME</span>
@@ -290,6 +297,7 @@
     {% endif %}
   </div>
 </div>
+{% endif %}
 
 <!-- ===== Sponsors ===== -->
 <div style="border-block-start: 1px solid var(--line);">

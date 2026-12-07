@@ -65,6 +65,26 @@ def _asn(request) -> int | None:
     return asn if 0 < asn <= _MAX_ASN else None
 
 
+def _form_page(request, games, *, error_key=None, checked=(), status=200):
+    """Render the ballot form. `checked` = game ids to keep ticked (a rejected submit must
+    not wipe the visitor's choices); error_key is "ERR_RETRY" or "VOTE_COUNT" (wrong number
+    of ticks: the form then states how many to pick)."""
+    return render(
+        request,
+        "voting/form.html",
+        {
+            "games": games,
+            "error_key": error_key,
+            "checked": set(checked),
+            # The widget is shown only when the server will actually check it (same gate
+            # as the registration form).
+            "turnstile_site_key": settings.TURNSTILE_SITE_KEY if settings.TURNSTILE_ENABLED else "",
+            "n_choices": settings.CHOICES_PER_BALLOT,
+        },
+        status=status,
+    )
+
+
 @never_cache
 def vote(request):
     phase = current_phase()
@@ -84,26 +104,20 @@ def vote(request):
     token = _get_voter_token(request)
 
     if request.method == "POST":
+        # isdecimal(), not isdigit(): "²".isdigit() is True but int("²") raises → was a 500
+        # (audit 2026-11-13). Arabic-Indic digits are decimal and int() accepts them.
+        choice_ids = [int(v) for v in request.POST.getlist("choices") if v.isdecimal()]
+
         if not token:
-            # Cookie missing/invalid: re-issue and ask to resubmit (one retry).
+            # Cookie missing/invalid: re-issue and ask to resubmit (one retry). The ticks
+            # are kept so the visitor only has to press send again.
             token = secrets.token_urlsafe(16)
-            response = render(
-                request,
-                "voting/form.html",
-                {
-                    "games": games,
-                    "error_key": "ERR_RETRY",
-                    "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
-                    "n_choices": settings.CHOICES_PER_BALLOT,
-                },
-                status=400,
+            response = _form_page(
+                request, games, error_key="ERR_RETRY", checked=choice_ids, status=400
             )
             _set_voter_cookie(response, token)
             return response
 
-        # isdecimal(), not isdigit(): "²".isdigit() is True but int("²") raises → was a 500
-        # (audit 2026-11-13). Arabic-Indic digits are decimal and int() accepts them.
-        choice_ids = [int(v) for v in request.POST.getlist("choices") if v.isdecimal()]
         ts_ok = turnstile.verify(request.POST.get("cf-turnstile-response", ""), client_ip(request))
         try:
             services.cast_ballot(
@@ -117,30 +131,16 @@ def vote(request):
         except services.AlreadyVoted:
             return render(request, "voting/done.html", {"message_key": "VOTE_DUP"})
         except services.InvalidChoices:
-            return render(
-                request,
-                "voting/form.html",
-                {
-                    "games": games,
-                    "error": True,
-                    "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
-                    "n_choices": settings.CHOICES_PER_BALLOT,
-                },
-                status=400,
+            # Wrong number of games (or one that is not a candidate): say how many to pick
+            # and keep what the visitor ticked.
+            return _form_page(
+                request, games, error_key="VOTE_COUNT", checked=choice_ids, status=400
             )
         # Held ballots see the same success page (docs/voting.md).
         return render(request, "voting/done.html", {"message_key": "VOTE_DONE"})
 
     # GET: issue the token cookie if the browser has none.
-    response = render(
-        request,
-        "voting/form.html",
-        {
-            "games": games,
-            "turnstile_site_key": settings.TURNSTILE_SITE_KEY,
-            "n_choices": settings.CHOICES_PER_BALLOT,
-        },
-    )
+    response = _form_page(request, games)
     if not token:
         _set_voter_cookie(response, secrets.token_urlsafe(16))
     return response

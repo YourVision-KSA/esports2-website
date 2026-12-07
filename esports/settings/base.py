@@ -53,6 +53,9 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "esports.urls"
 
+# Themed Arabic page instead of Django's English "CSRF verification failed" (rehearsal 2026-12-07).
+CSRF_FAILURE_VIEW = "core.views.csrf_failure"
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",

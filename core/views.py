@@ -88,7 +88,30 @@ def error_404(request, exception=None):
 
 
 def error_403(request, exception=None):
-    return render(request, "core/403.html", status=403)
+    """Permission denied. Same text for everyone (nothing per-visitor on the page); only the
+    way back depends on the PATH: staff pages link back to /staff/, public ones to home."""
+    return render(
+        request,
+        "core/403.html",
+        {"is_staff_path": request.path.startswith("/staff/")},
+        status=403,
+    )
+
+
+@never_cache
+def csrf_failure(request, reason=""):
+    """Shown when the CSRF check fails — usually a form page left open until its cookie
+    expired, or a browser that dropped the cookie. Settings: CSRF_FAILURE_VIEW.
+
+    Django's own page is English, so this themed Arabic page replaces it. It is 403 and
+    no-store. The link reloads the page the form was on (with its query string, so the
+    staff login keeps ?next=). Every form page here answers GET at the same path, except
+    the admin logout, which is POST-only (405 on GET): that one links to /staff/ instead.
+    Django only reaches this view for a path that matched a real route."""
+    retry_url = request.get_full_path()
+    if request.path == "/staff/logout/":
+        retry_url = "/staff/"
+    return render(request, "core/csrf_failed.html", {"retry_url": retry_url}, status=403)
 
 
 def error_500(request):

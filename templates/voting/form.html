@@ -11,13 +11,16 @@
     </p>
   </div>
 
-  {% if error_key or error %}<p class="error">{{ content.ERR_RETRY }}</p>{% endif %}
+  {% if error_key == "VOTE_COUNT" %}
+  {# Wrong number of ticks: repeat the instruction, which names how many to pick. #}
+  <p class="error" role="alert">{% fill content.VOTE_INSTR n=n_choices wrap='<b dir="ltr" class="num">%s</b>' %}</p>
+  {% elif error_key %}<p class="error" role="alert">{{ content.ERR_RETRY }}</p>{% endif %}
 
   <form method="post" action="/vote/" style="display: flex; flex-direction: column; gap: 10px;">
     {% csrf_token %}
     {% for game in games %}
     <label class="choice">
-      <input type="checkbox" name="choices" value="{{ game.pk }}">
+      <input type="checkbox" name="choices" value="{{ game.pk }}"{% if game.pk in checked %} checked{% endif %}>
       <span class="name">{{ game.name_ar }}</span>
       {% if game.name_en %}<span class="en" dir="ltr">{{ game.name_en|upper }}</span>{% endif %}
     </label>

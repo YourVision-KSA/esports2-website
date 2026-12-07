@@ -5,7 +5,7 @@ is bold with a check mark (readable in black and white). An open score is a blan
   <div class="print-cell-top">
     <b>{{ c.label }}</b>
     {% if final %}<span>{{ content.FINAL_MATCH }}</span>{% endif %}
-    <span class="print-score">{% if m.status == "forfeit" %}{{ content.MATCH_FORFEIT }}{% elif m.status == "done" %}<bdi dir="ltr">{{ m.score_text }}</bdi>{% endif %}</span>
+    <span class="print-score">{% if m.status == "forfeit" %}{% if c.bye %}{{ content.MATCH_BYE }}{% else %}{{ content.MATCH_FORFEIT }}{% endif %}{% elif m.status == "done" %}<bdi dir="ltr">{{ m.score_text }}</bdi>{% endif %}</span>
   </div>
   <div class="print-p{% if m.winner_id and m.winner_id == m.player1_id %} win{% endif %}">{% if m.player1_id %}<bdi dir="auto">{{ m.player1.game_player_id }}</bdi>{% else %}<span class="print-ph">{{ c.placeholder1 }}</span>{% endif %}</div>
   <div class="print-p{% if m.winner_id and m.winner_id == m.player2_id %} win{% endif %}">{% if m.player2_id %}<bdi dir="auto">{{ m.player2.game_player_id }}</bdi>{% else %}<span class="print-ph">{{ c.placeholder2 }}</span>{% endif %}</div>

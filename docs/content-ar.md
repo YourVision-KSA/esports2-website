@@ -189,6 +189,8 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | REG-OK-CONFIRMED | تم تأكيد تسجيلك في {game} | DRAFT — needs owner review (wording edited 2026-12-07) |
 | REG-OK-WAITLIST | اكتملت المقاعد — تمت إضافتك إلى قائمة الانتظار (ترتيبك: {n}) |
 | REG-SAVE-LINK | احفظ هذا الرابط لإدارة تسجيلك: |
+| REG-COPY-LINK | نسخ الرابط | DRAFT — needs owner review (rehearsal 2026-12-07) |
+| REG-LINK-COPIED | تم نسخ الرابط | DRAFT — needs owner review (rehearsal 2026-12-07) |
 | REG-LINK-EMAILED | أرسلنا رابط إدارة التسجيل إلى بريدك الإلكتروني أيضًا. |
 | REG-DUP-TOURNAMENT | لديك تسجيل قائم بالفعل — يمكن لكل لاعب التسجيل في بطولة واحدة فقط |
 | REG-FULL | اكتملت المقاعد وقائمة الانتظار لهذه البطولة |
@@ -225,6 +227,7 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | ROUND-4 | النهائي |
 | MATCH-PENDING | لم تُلعب بعد |
 | MATCH-FORFEIT | انسحاب |
+| MATCH-BYE | تأهّل مباشر | DRAFT — needs owner review (rehearsal 2026-12-07; shown instead of MATCH-FORFEIT when the opponent slot can never be filled) |
 | CHAMPION | البطل |
 
 ## Invitations / check-in
@@ -380,6 +383,11 @@ voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), signal
 | ERR-RETRY | حدث خطأ مؤقت — يُرجى المحاولة مرة أخرى |
 | ERR-500-TITLE | خطأ | DRAFT — needs owner review (was in code, not in doc). Literal in templates/core/500.html (`<title>`); the 500 page cannot rely on the content context, so it stays a literal there. Its body text is ERR-RETRY. |
 | ERR-404 | الصفحة غير موجودة |
+| ERR-CSRF | انتهت صلاحية الصفحة. أعد تحميلها ثم حاول مرة أخرى. | DRAFT — needs owner review (rehearsal 2026-12-07) |
+| ERR-RELOAD | إعادة تحميل الصفحة | DRAFT — needs owner review (rehearsal 2026-12-07) |
+| ERR-403 | ليست لديك صلاحية لفتح هذه الصفحة | DRAFT — needs owner review (rehearsal 2026-12-07) |
+| ERR-BACK-STAFF | العودة إلى لوحة الإدارة | DRAFT — needs owner review (rehearsal 2026-12-07) |
+| ERR-PHONE-INVALID | أدخل رقم جوال سعودي صحيحًا، مثل 0512345678 | DRAFT — needs owner review (rehearsal 2026-12-07) |
 | PHASE-SOON | قريبًا — تابعونا |
 
 ## Still TODO (owner)

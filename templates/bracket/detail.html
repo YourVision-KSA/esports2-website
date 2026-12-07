@@ -9,7 +9,7 @@ paths. Narrow screens: the same DOM restacks by round (CSS order), connectors hi
 Complete without JS; static/js/bracket-live.js patches cells by data-match="<round>-<slot>".{% endcomment %}
 <div class="funnel bracket" style="--g: {{ theme }};" data-bracket-live
      data-api="/api/bracket/{{ game.slug }}.json"
-     data-pending="{{ content.MATCH_PENDING }}" data-forfeit="{{ content.MATCH_FORFEIT }}">
+     data-pending="{{ content.MATCH_PENDING }}" data-forfeit="{{ content.MATCH_FORFEIT }}" data-bye="{{ content.MATCH_BYE }}">
   <div class="bracket-head">
     <div class="bracket-title">
       <h1>{{ game.name_ar }}</h1>

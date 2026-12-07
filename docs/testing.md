@@ -124,6 +124,12 @@ Tests run with the privacy gate switched off (conftest.py) unless marked
 |---|---|
 | `core/tests/test_qa_2026_12_07.py` | Arabic (never Django-English) registration form errors: required, email, max length, null byte, consent; anonymous `/staff/results/` and `/staff/checkin/` redirect to `/staff/login/?next=` while a signed-in user without permission still gets 403; a phase-gated POST outside its window returns the themed Arabic closed page with 403 + no-store (vote before/after, registration, unfinished privacy notice); `{% fill %}` puts values at the placeholder with escaping (vote form, results note, manage page, staff bar); the manage-link email carries an Arabic status |
 
+## Browser dress rehearsal 2026-12-07 fixes
+
+| Test file | Covers |
+|---|---|
+| `core/tests/test_rehearsal_2026_12_07.py` | badge name has its own dark colour (not the global white h1); CSRF failure renders the Arabic themed 403 (no-store, link back to the form) on register, vote and staff pages; permission denial says "no permission" and links to `/staff/` (staff paths) or home; home CTAs follow the phase (EVENT/ARCHIVE point to the bracket, no `#join` panel or "REGISTER NOW" rail); wrong number of vote ticks names the count and keeps the ticks; Turnstile widget only when enabled (vote); phone error is phone-specific, sits under the phone input, and the input has `type=tel`/`inputmode`/`dir`/`autocomplete`; byes are labelled «تأهّل مباشر» (public + print + live-script label) while a real forfeit keeps «انسحاب»; waitlisted manage page has a clock icon, confirmed keeps the tick; manage-link copy button ships `hidden` and is wired from `main.js` |
+
 ## CI (GitHub Actions)
 
 - Job 1: ruff check + format check.
