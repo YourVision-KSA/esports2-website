@@ -104,10 +104,14 @@ def csrf_failure(request, reason=""):
     expired, or a browser that dropped the cookie. Settings: CSRF_FAILURE_VIEW.
 
     Django's own page is English, so this themed Arabic page replaces it. It is 403 and
-    no-store. The link reloads the page the form was on: every form page here (register,
-    vote, staff check-in, withdraw, login) also answers GET at the same path, and Django
-    only reaches this view for a path that matched a real route."""
-    return render(request, "core/csrf_failed.html", {"retry_url": request.path}, status=403)
+    no-store. The link reloads the page the form was on (with its query string, so the
+    staff login keeps ?next=). Every form page here answers GET at the same path, except
+    the admin logout, which is POST-only (405 on GET): that one links to /staff/ instead.
+    Django only reaches this view for a path that matched a real route."""
+    retry_url = request.get_full_path()
+    if request.path == "/staff/logout/":
+        retry_url = "/staff/"
+    return render(request, "core/csrf_failed.html", {"retry_url": retry_url}, status=403)
 
 
 def error_500(request):

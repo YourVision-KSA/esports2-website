@@ -280,3 +280,12 @@ def test_new_manage_page_has_a_copy_button_that_needs_javascript(client, game):
     assert "data-copy" in MAIN_JS.read_text()
     # an old visit (no ?new=1) does not show the link, so no button either
     assert "data-copy" not in client.get(f"/r/{token}/").content.decode()
+
+
+def test_csrf_retry_link_keeps_the_query_and_never_points_at_post_only_logout():
+    strict = Client(enforce_csrf_checks=True)
+    login = strict.post("/staff/login/?next=/staff/results/", {})
+    assert 'href="/staff/login/?next=/staff/results/"' in login.content.decode()
+    logout = strict.post("/staff/logout/", {})
+    assert logout.status_code == 403
+    assert 'href="/staff/"' in logout.content.decode()
