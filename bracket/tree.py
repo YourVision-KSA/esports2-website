@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from core.content import CONTENT
 
 from .models import Match
+from .services import void_match_ids
 
 FINAL_ROUND = 4
 _OFFSET = {1: 0, 2: 8, 3: 12, 4: 14}  # match number = offset[round] + slot
@@ -32,6 +33,7 @@ class Cell:
     label: str  # "م3"
     placeholder1: str  # shown while player1 is unknown ("فائز م1" or "—")
     placeholder2: str
+    void: bool = False  # can never have a player (under-filled draw): dimmed, never playable
 
     @property
     def key(self) -> str:
@@ -51,17 +53,18 @@ def build(matches: list[Match]) -> list[Column]:
     """Arrange a game's matches into the 7 mirrored columns (start side → final → end side)."""
     by_key = {(m.round, m.slot): m for m in matches}
     feeders = {(m.next_match_id, m.next_slot): m for m in matches if m.next_match_id}
+    void = void_match_ids(matches)
 
     def cell(m: Match) -> Cell:
         def ph(slot: int) -> str:
             src = feeders.get((m.pk, slot))
-            if src is None:
-                return "—"
+            if src is None or src.pk in void:
+                return "—"  # nothing feeds this side: first round, or an empty feeder (bye)
             n = match_number(src.round, src.slot)
             return CONTENT["WINNER_OF"].replace("{n}", str(n))
 
         n = match_number(m.round, m.slot)
-        return Cell(m, n, CONTENT["MATCH_NO"].replace("{n}", str(n)), ph(1), ph(2))
+        return Cell(m, n, CONTENT["MATCH_NO"].replace("{n}", str(n)), ph(1), ph(2), m.pk in void)
 
     def column(round_: int, side: str, slots: range) -> Column:
         cells = [cell(by_key[(round_, s)]) for s in slots if (round_, s) in by_key]

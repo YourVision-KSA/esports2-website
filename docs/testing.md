@@ -49,6 +49,10 @@ state. Flaky-proof by asserting invariants, not orderings.
 | `test_referee_cannot_edit_siteconfig` | role/permission boundaries: referee can enter results, cannot touch SiteConfig/exports |
 | `test_draw_seeds_16` | draw command on 16 confirmed → 8 R16 matches, every player exactly once, deterministic under a fixed seed |
 | `test_draw_with_byes` | 14 confirmed → 2 byes as forfeit wins, bracket still resolves |
+| `test_bracket_always_reaches_a_champion[2..16]` | every player count 2..16: results entered through `enter_result` for every playable match end with a champion after exactly n−1 results; void matches stay empty and pending (`bracket/tests/test_underfilled_draw.py`) |
+| `test_staff_results_never_lists_an_unplayable_match[2..16]` | the referee list only ever contains matches with both players known |
+| `test_draw_refuses_fewer_than_two_players[0,1]` | draw raises, creates nothing, writes no audit row |
+| `test_correction_looks_past_byes_to_the_next_real_match` / `test_propagate_resolves_a_chain_of_byes_and_reports_it` | corrections skip bye matches; a chain of byes resolves recursively and is reported |
 
 ## Invitations / check-in
 
