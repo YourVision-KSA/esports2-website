@@ -1,0 +1,38 @@
+{% extends "staff/base_print.html" %}
+{% comment %}VIP guest list for the door: name, organisation, a box to tick. No contact
+details (the door must not see them). Superuser-only and audit-logged on every view
+(invitations/views.py staff_print_vips).{% endcomment %}
+{% block title %}{{ content.PRINT_VIPS_TITLE }}{% endblock %}
+{% block sheets %}
+<section class="print-sheet">
+  <header class="print-sheet-head">
+    <h1>{{ content.PRINT_VIPS_TITLE }}</h1>
+    <span class="print-stamp">{{ printed_at }}</span>
+  </header>
+  <p class="print-controlled">{{ content.PRINT_CONTROLLED }}</p>
+  {% if guests %}
+  <table class="print-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>{{ content.PRINT_GUEST_NAME }}</th>
+        <th>{{ content.PRINT_ORG }}</th>
+        <th>{{ content.INVITE_STATUS.checked_in }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for g in guests %}
+      <tr>
+        <td class="num">{{ forloop.counter }}</td>
+        <td><bdi dir="auto">{{ g.guest_name }}</bdi></td>
+        <td><bdi dir="auto">{{ g.organization }}</bdi></td>
+        <td class="print-tick">{% if g.status == "checked_in" %}✓{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="print-empty">{{ content.STAFF_NO_RESULTS }}</p>
+  {% endif %}
+</section>
+{% endblock %}

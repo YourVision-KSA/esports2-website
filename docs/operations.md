@@ -289,7 +289,14 @@ Before the draw, staff review the confirmed list for obvious fakes.
 **Event days:**
 - Print before day 1: full bracket sheets per game, confirmed-player lists with phones
   (controlled copies, collected after), VIP guest list. **Paper is the master record**; the
-  site mirrors it.
+  site mirrors it. Print from a desktop browser (Ctrl+P / ⌘P, A4 paper):
+  - bracket sheets: `/staff/print/bracket/` (referee or admin; works in any phase, so
+    print after the draw, before day 1; `?game=<slug>` reprints one game). Each sheet
+    shows its print time — after a correction, reprint and replace the old sheet;
+  - player lists with phones: `/staff/print/players/` (admin only; every view is
+    audit-logged). Number the copies, hand them out, collect and shred them after the event;
+  - VIP guest list for the door: `/staff/print/vips/` (admin only, audit-logged; names and
+    organisations only, no contact details).
 - Referees enter results on `/staff/results/` (fallback: Django admin; fallback: paper only,
   enter at night).
 - Door staff: `/staff/checkin/` on their phones (fallback: searchable list; fallback: paper).

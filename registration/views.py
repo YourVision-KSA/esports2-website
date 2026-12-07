@@ -11,10 +11,11 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 
-from core import privacy, qr, turnstile
+from core import audit, privacy, qr, turnstile
 from core.models import Game
 from core.phases import Phase, current_phase, require_phase
 from core.security import client_ip
+from core.staff import printed_at, staff_page
 from core.views import phase_closed
 
 from . import abuse, services
@@ -208,4 +209,41 @@ def withdraw(request, token):
         request,
         "registration/withdraw_confirm.html",
         {"registration": registration, "manage_token": token},
+    )
+
+
+@never_cache
+@staff_page("registration.view_player", superuser_only=True)
+def staff_print_players(request):
+    """Printable confirmed-player lists WITH phone numbers, one A4 page per confirmed game
+    (docs/operations.md → Event days: "confirmed-player lists with phones (controlled
+    copies, collected after)").
+
+    Personal data, so it is treated exactly like an admin CSV export (core/admin.py
+    export_csv_action): superuser-only, never cached, and EVERY view writes an AuditLog
+    row. The admin exports cannot replace this page: the Player export has no game and the
+    Registration export has no name or phone. NOT phase-gated: printed before day 1."""
+    games = list(Game.objects.filter(status=Game.Status.CONFIRMED).order_by("display_order", "pk"))
+    registrations = (
+        Registration.objects.filter(status=Registration.Status.CONFIRMED, game__in=games)
+        .select_related("player")
+        .order_by("player__full_name", "pk")  # alphabetical: staff look people up by name
+    )
+    by_game: dict[int, list[Registration]] = {g.pk: [] for g in games}
+    for r in registrations:
+        by_game[r.game_id].append(r)
+
+    audit.record(
+        request.user,
+        "print.players",
+        model=Registration._meta.label,
+        object_id=f"count={sum(len(rows) for rows in by_game.values())}",
+    )
+    return render(
+        request,
+        "staff/print_players.html",
+        {
+            "sheets": [{"game": g, "rows": by_game[g.pk]} for g in games],
+            "printed_at": printed_at(),
+        },
     )

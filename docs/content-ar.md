@@ -307,6 +307,16 @@ Text is exactly what the site shows today; nothing was changed.
 | STAFF-SCAN-ERROR | تعذّر تشغيل الكاميرا — استخدم إدخال الرمز أو البحث بالاسم | DRAFT — needs owner review (camera denied/unavailable) |
 | STAFF-OR | أو | DRAFT — divider between scanner and manual entry |
 | INVITE-STATUS | created: لم تُرسل · sent: مرسلة · checked_in: حضر · revoked: ملغاة | DRAFT — needs owner review (door-staff status chips) |
+| PRINT-HINT | اطبع هذه الصفحة من المتصفح (Ctrl+P أو ⌘P) على ورق A4. | DRAFT — needs owner review (print kit 2026-12-07: on-screen hint on the player/guest list pages; not printed) |
+| PRINT-HINT-BRACKET | اطبع هذه الصفحة من المتصفح (Ctrl+P أو ⌘P) على ورق A4 بالعرض. كل بطولة في صفحة. | DRAFT — needs owner review (print kit: on-screen hint on the bracket sheets page; not printed) |
+| PRINT-AS-OF | تاريخ الطباعة: {time} | DRAFT — needs owner review (print kit: printed on every sheet so staff know which copy is newest) |
+| PRINT-NO-DRAW | لم تُجرَ القرعة لهذه البطولة بعد | DRAFT — needs owner review (print kit: bracket sheet of a game without a draw) |
+| PRINT-PLAYERS-TITLE | قائمة اللاعبين المؤكدين | DRAFT — needs owner review (print kit: player list heading, one per game) |
+| PRINT-VIPS-TITLE | قائمة الضيوف | DRAFT — needs owner review (print kit: VIP guest list heading) |
+| PRINT-CONTROLLED | نسخة مضبوطة فيها بيانات شخصية — لا تُصوَّر، وتُعاد إلى المنظمين بعد الفعالية. | DRAFT — needs owner review (print kit: line on the player and guest lists; docs/operations.md "controlled copies, collected after") |
+| PRINT-GAMERTAG | اسم اللاعب (Gamer Tag) | DRAFT — needs owner review (print kit: column header when the game has no player-ID label; wording from JOIN-TEXT) |
+| PRINT-GUEST-NAME | اسم الضيف | DRAFT — needs owner review (print kit: guest list column) |
+| PRINT-ORG | الجهة | DRAFT — needs owner review (print kit: guest list column; same word as STAFF-SEARCH-HINT) |
 | Seed game names | روكيت ليج · فيفا · كول أوف ديوتي · تيكن · فالورانت | candidate games (data; editable in admin) |
 | GAMES-PENDING-VOTE | الألعاب النهائية تُعتمد بعد انتهاء التصويت العام. | note under the tournaments grid |
 | COUNTDOWN-LABEL | ينطلق الحدث بعد | hero countdown (design rev 2) |

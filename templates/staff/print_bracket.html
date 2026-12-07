@@ -1,0 +1,44 @@
+{% extends "staff/base_print.html" %}
+{% comment %}Bracket sheets: one A4-landscape page per game. Same column order and match
+numbers (م1–م15) as the public tree (bracket/tree.py), without the connectors: results
+already in are printed, everything else is a blank line to write on.{% endcomment %}
+{% block title %}{{ content.BRACKET_TITLE }}{% endblock %}
+{% block hint %}{{ content.PRINT_HINT_BRACKET }}{% endblock %}
+{% block sheets %}
+{% if games|length > 1 %}
+<nav class="staff-tabs print-tabs" aria-label="{{ content.STAFF_ALL_GAMES }}">
+  <a href="?" class="{% if not active_game %}active{% endif %}">{{ content.STAFF_ALL_GAMES }}</a>
+  {% for g in games %}
+  <a href="?game={{ g.slug }}" class="{% if active_game == g.slug %}active{% endif %}">{{ g.name_ar }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{% for sheet in sheets %}
+<section class="print-sheet print-landscape">
+  <header class="print-sheet-head">
+    <h1>{{ sheet.game.name_ar }}{% if sheet.game.name_en %} <span class="en" dir="ltr">{{ sheet.game.name_en }}</span>{% endif %}</h1>
+    <span>{{ content.BRACKET_TITLE }}</span>
+    <span class="print-stamp">{{ printed_at }}</span>
+  </header>
+  {% if sheet.columns %}
+  <div class="print-tree">
+    {% for col in sheet.columns %}
+    <div class="print-col">
+      <div class="print-col-head"><b>{{ col.title }}</b>{% if col.day %}<span>{{ col.day }}</span>{% endif %}</div>
+      <div class="print-col-body">
+        {% for group in col.groups %}{% for c in group %}
+        {% if col.side == "center" %}{% include "staff/_print_cell.html" with final=True %}{% else %}{% include "staff/_print_cell.html" %}{% endif %}
+        {% endfor %}{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="print-empty">{{ content.PRINT_NO_DRAW }}</p>
+  {% endif %}
+</section>
+{% empty %}
+<p class="print-empty">{{ content.STAFF_NO_RESULTS }}</p>
+{% endfor %}
+{% endblock %}

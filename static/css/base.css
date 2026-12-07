@@ -815,3 +815,69 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
   .badge-wrap { min-height: auto; padding: 15mm; }
   .badge-card { border-radius: 0; border-color: #000; }
 }
+
+/* ---- Staff print sheets (/staff/print/..., docs/operations.md → Event days) ----------
+   Paper is the master record on event days. Each .print-sheet is one sheet of paper,
+   light on screen too, so what staff see is what prints. The page margin stays 0 (the
+   @page rule in the print block above applies to every page, and the named page below
+   repeats it) so browsers print no header/footer URL; the sheet's own padding gives the
+   white border instead. */
+.print-kit { max-width: 297mm; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+.print-hint { margin: 0; color: var(--text); }
+.print-sheet { background: #fff; color: #111; padding: 10mm 12mm; font-size: 11pt; line-height: 1.4; }
+.print-sheet h1 { color: #000; font-size: 18pt; }
+.print-sheet h1 .en { font-family: var(--num); font-size: 11pt; font-weight: 700; color: #444; }
+.print-sheet-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px;
+  border-block-end: 2px solid #000; padding-block-end: 4mm; margin-block-end: 5mm;
+}
+.print-stamp { margin-inline-start: auto; font-size: 9pt; color: #333; }
+.print-controlled { margin: 0 0 4mm; font-size: 9pt; font-weight: 700; }
+.print-empty { margin: 0; }
+
+/* Bracket: seven columns in the public tree's order (RTL page: start side on the right). */
+/* 140mm tall: with the heading and padding the sheet stays inside A4 landscape (210mm). */
+.print-tree { display: flex; gap: 3mm; min-height: 140mm; }
+.print-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.print-col-head { text-align: center; font-size: 9pt; margin-block-end: 2mm; }
+.print-col-head b { display: block; font-size: 10pt; }
+.print-col-head span { color: #555; }
+.print-col-body { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 2mm; }
+.print-cell { border: 1px solid #000; padding: 1mm 1.5mm; font-size: 9pt; break-inside: avoid; }
+.print-final { border-width: 2px; }
+.print-cell-top { display: flex; align-items: center; gap: 4px; font-size: 8pt; }
+.print-score {
+  margin-inline-start: auto; min-width: 12mm; min-height: 4mm; text-align: center;
+  border: 1px solid #000; padding: 0 2px;
+}
+/* A long gamer tag wraps instead of being cut: on paper the full tag must stay readable. */
+.print-p {
+  min-height: 6mm; display: flex; align-items: flex-end; gap: 4px;
+  border-block-end: 1px solid #999; overflow-wrap: anywhere;
+}
+.print-p bdi { min-width: 0; }
+.print-p + .print-p { border-block-end: 0; }
+.print-p.win { font-weight: 800; }
+.print-p.win::before { content: "✓"; flex: none; }
+.print-ph { font-size: 7pt; color: #777; }
+
+/* Player and guest lists */
+.print-table { width: 100%; border-collapse: collapse; }
+.print-table th, .print-table td { border: 1px solid #000; padding: 2mm; text-align: start; }
+.print-table th { background: #eee; color: #000; font-size: 10pt; }
+.print-table td.print-tick { width: 14mm; text-align: center; }
+
+/* A4 for every sheet, landscape for the bracket (CSS named pages). A browser without
+   named-page support uses its own paper setting; the on-screen hint asks for A4. */
+@page bracket-sheet { size: A4 landscape; margin: 0; }
+@page list-sheet { size: A4 portrait; margin: 0; }
+@media print {
+  .print-hint, .print-tabs { display: none !important; }
+  .print-kit { max-width: none; padding: 0; display: block; }
+  .print-sheet { page: list-sheet; break-after: page; }  /* one game per sheet of paper */
+  /* A list longer than one page: repeat the sheet's padding on every page, so rows never
+     touch the paper edge (page margins are 0, see above). Column headers repeat by default. */
+  .print-sheet { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .print-sheet:last-child { break-after: auto; }
+  .print-landscape { page: bracket-sheet; }
+}

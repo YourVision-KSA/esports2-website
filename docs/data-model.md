@@ -196,7 +196,8 @@ with the database at end of life.
 
 `actor FK (nullable=system), action (slug), model, object_id, before JSON, after JSON,
 created_at`. Written for: result entry/correction, ballot hold/invalidate, registration
-remove/promote, invitation revoke/check-in reversal, SiteConfig changes, **every PII export**.
+remove/promote, invitation revoke/check-in reversal, SiteConfig changes, **every PII export**
+(admin CSV `export.csv`, and every view of a printed list: `print.players`, `print.vips`).
 Append-only: no update/delete paths in app code; excluded from admin editing.
 
 ## Retention
