@@ -140,8 +140,29 @@ downstream propagation only if downstream matches are still `pending`; otherwise
 require manual admin intervention (log the attempt).
 
 **Draw**: when registration closes, a management command seeds matches from confirmed
-registrations by **random draw** (seedable RNG, logged). 16 confirmed required; if fewer,
-byes fill from the top (status `forfeit` with the lone player as winner).
+registrations by **random draw** (seedable RNG, logged). 2..16 confirmed players are
+accepted; with 0 or 1 the draw refuses (`ValueError`, nothing is created, no audit row).
+
+**Under-filled brackets (fewer than 16 players)**: the tree is always the full 15 matches.
+Round-1 seats are filled in the spread order 1,5,3,7,2,6,4,8 (first 8 players = player1
+seats, the rest = player2 seats), so lone players land in different quarters/halves.
+- A round-1 match with exactly one player is a **bye**: `forfeit`, the lone player wins and
+  advances at draw time.
+- A match that can never have a player is **void**: every round-1 match with no players,
+  and any later match whose two feeders are both void. Void matches stay `pending` with no
+  players and are never listed for result entry. The set is *derived*
+  (`services.void_match_ids`), not stored, so there is no migration and it cannot drift.
+- A later match with exactly one non-void feeder is also a bye: when that feeder's winner
+  arrives (at draw time or through `enter_result` / a correction), `services._propagate`
+  marks the match `forfeit` with that player as winner and moves them on, recursively.
+  The audit row of the result that triggered it lists these in `after.auto_forfeits`.
+- `correct_result` treats byes as "not played": it looks past them to the first real
+  downstream match and refuses only if that one is no longer `pending`.
+- Public page and print sheets show void matches dimmed (`void` / `print-void`, empty
+  status) and a side fed by a void match reads "—" instead of «فائز مN». The JSON API
+  still lists all 15 matches. The meta line counts only non-void matches.
+- Result: every count from 2 to 16 ends with a champion after exactly (players − 1)
+  real results.
 
 ## Invitation (invitations)
 

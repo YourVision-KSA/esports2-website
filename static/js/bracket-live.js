@@ -64,7 +64,7 @@
         champ = m.winner || "";
       }
       var cell = root.querySelector('[data-match="' + m.round + "-" + m.slot + '"]');
-      if (!cell) return;
+      if (!cell || cell.hasAttribute("data-void")) return; // an empty (void) match never changes
       var p1 = cell.querySelector('[data-f="p1"]');
       var p2 = cell.querySelector('[data-f="p2"]');
       var st = cell.querySelector('[data-f="status"]');

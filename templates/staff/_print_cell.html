@@ -1,7 +1,7 @@
 {% comment %}One match on a printed bracket sheet. A known player prints their gamer tag; an
 open slot prints a blank line with a small hint of who feeds it ("فائز م3"). The winner
 is bold with a check mark (readable in black and white). An open score is a blank box.{% endcomment %}{% with m=c.match %}
-<div class="print-cell{% if final %} print-final{% endif %}" data-match="{{ c.key }}">
+<div class="print-cell{% if final %} print-final{% endif %}{% if c.void %} print-void{% endif %}" data-match="{{ c.key }}">
   <div class="print-cell-top">
     <b>{{ c.label }}</b>
     {% if final %}<span>{{ content.FINAL_MATCH }}</span>{% endif %}

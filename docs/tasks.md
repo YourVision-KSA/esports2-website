@@ -152,14 +152,14 @@ Order agreed — code work that did NOT wait on owner decisions:
 
 ## ⬜ Remaining — code (small, known)
 
-- [ ] Gamer-tag label falls back to the English literal "Gamer Tag" when a game has no
-      `player_id_label_ar` (registration/forms.py) — set the label for every game in admin,
-      or add a DRAFT Arabic fallback.
-- [ ] Draw with ≤ 7 confirmed players leaves at least one round-of-16 match with no players
-      at all (bracket/draw.py deals 8 first seats), so it never produces a winner: its
-      quarter-final opponent waits forever and the sheets show «فائز مN» for it. 8–16 players
-      are fine (byes become forfeit wins). Only matters if a game runs badly under-filled —
-      decide before the draw (fix: auto-advance past an empty match, or a smaller bracket).
+- [x] Gamer-tag label fallback is now Arabic (PRINT-GAMERTAG, registration/forms.py) when a
+      game has no `player_id_label_ar` — fixed 2026-12-07 + test; the manage page's table
+      header follows the same rule (was a hard-coded English `Gamer Tag`).
+- [x] Draw with fewer than 8 players left empty round-of-16 matches that never produced a
+      winner — fixed 2026-12-07: any 2..16 players now always reach a champion (empty
+      matches are "void", lone-side matches are byes won by forfeit; no migration). 0 or 1
+      players: the draw refuses. See docs/data-model.md → Draw; tests in
+      `bracket/tests/test_underfilled_draw.py`.
 - [ ] Before G2: decide whether to hide the home-page sponsor block while it only shows
       «[شعار]» placeholders (owner decision in the decision pack).
 

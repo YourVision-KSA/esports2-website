@@ -314,7 +314,7 @@ Text is exactly what the site shows today; nothing was changed.
 | PRINT-PLAYERS-TITLE | قائمة اللاعبين المؤكدين | DRAFT — needs owner review (print kit: player list heading, one per game) |
 | PRINT-VIPS-TITLE | قائمة الضيوف | DRAFT — needs owner review (print kit: VIP guest list heading) |
 | PRINT-CONTROLLED | نسخة مضبوطة فيها بيانات شخصية — لا تُصوَّر، وتُعاد إلى المنظمين بعد الفعالية. | DRAFT — needs owner review (print kit: line on the player and guest lists; docs/operations.md "controlled copies, collected after") |
-| PRINT-GAMERTAG | اسم اللاعب (Gamer Tag) | DRAFT — needs owner review (print kit: column header when the game has no player-ID label; wording from JOIN-TEXT) |
+| PRINT-GAMERTAG | اسم اللاعب (Gamer Tag) | DRAFT — needs owner review (print kit column header and registration-form label when the game has no player-ID label; wording from JOIN-TEXT) |
 | PRINT-GUEST-NAME | اسم الضيف | DRAFT — needs owner review (print kit: guest list column) |
 | PRINT-ORG | الجهة | DRAFT — needs owner review (print kit: guest list column; same word as STAFF-SEARCH-HINT) |
 | Seed game names | روكيت ليج · فيفا · كول أوف ديوتي · تيكن · فالورانت | candidate games (data; editable in admin) |

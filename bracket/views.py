@@ -17,6 +17,7 @@ from core.staff import printed_at, staff_page
 
 from . import services, tree
 from .models import Match
+from .services import void_match_ids
 
 
 def _event_visible() -> bool:
@@ -59,7 +60,7 @@ def detail(request, slug):
     meta = (
         CONTENT["BRACKET_META"]
         .replace("{players}", str(players))
-        .replace("{matches}", str(len(matches)))
+        .replace("{matches}", str(len(matches) - len(void_match_ids(matches))))
     )
     return render(
         request,
