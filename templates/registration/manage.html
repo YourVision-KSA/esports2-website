@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block funnel_tag %}MY SEAT{% endblock %}
 {% block content %}
 <div class="funnel">
@@ -7,9 +8,9 @@
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3CD6E0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m8 12 3 3 5-6"></path></svg>
       <h1 style="font-size: 22px;">
         {% if registration.status == "confirmed" %}
-          {{ content.REG_OK_CONFIRMED|cut:"{game}" }}{{ registration.game.name_ar }}
+          {% fill content.REG_OK_CONFIRMED game=registration.game.name_ar %}
         {% elif registration.status == "waitlisted" %}
-          {{ content.REG_OK_WAITLIST|cut:"{n}" }}<span class="num" dir="ltr">{{ registration.waitlist_position }}</span>
+          {% fill content.REG_OK_WAITLIST n=registration.waitlist_position wrap='<span class="num" dir="ltr">%s</span>' %}
         {% else %}
           {{ content.REG_WITHDRAWN }}
         {% endif %}

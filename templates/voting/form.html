@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ content.VOTE_TITLE }}{% endblock %}
 {% block funnel_tag %}VOTE{% endblock %}
 {% block content %}
@@ -6,7 +7,7 @@
   <div style="display: flex; flex-direction: column; gap: 8px;">
     <h1>{{ content.VOTE_TITLE }}</h1>
     <p style="font-size: 14px; color: var(--muted);">
-      {{ content.VOTE_INSTR|cut:"{n}" }}<b dir="ltr" class="num" style="color: var(--accent);">{{ n_choices }}</b>
+      {% fill content.VOTE_INSTR n=n_choices wrap='<b dir="ltr" class="num" style="color: var(--accent);">%s</b>' %}
     </p>
   </div>
 

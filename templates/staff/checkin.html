@@ -15,7 +15,7 @@
       {% if result == "already" %}
       <p class="guest-state">{{ content.CHECKIN_ALREADY|cut:" ({time})" }}
         <span dir="ltr">{{ player.checked_in_at|date:"H:i" }}</span>
-        {% if player.checked_in_by %}· {{ content.STAFF_CHECKED_BY|cut:"{user}" }}<b dir="auto">{{ player.checked_in_by.get_username }}</b>{% endif %}
+        {% if player.checked_in_by %}· {% fill content.STAFF_CHECKED_BY user=player.checked_in_by.get_username wrap='<b dir="auto">%s</b>' %}{% endif %}
       </p>
       {% endif %}
       <p class="guest-name">{{ player.full_name }}</p>
@@ -35,7 +35,7 @@
       {% if result == "already" %}
       <p class="guest-state">{{ content.CHECKIN_ALREADY|cut:" ({time})" }}
         <span dir="ltr">{{ guest.checked_in_at|date:"H:i" }}</span>
-        {% if guest.checked_in_by %}· {{ content.STAFF_CHECKED_BY|cut:"{user}" }}<b dir="auto">{{ guest.checked_in_by.get_username }}</b>{% endif %}
+        {% if guest.checked_in_by %}· {% fill content.STAFF_CHECKED_BY user=guest.checked_in_by.get_username wrap='<b dir="auto">%s</b>' %}{% endif %}
       </p>
       {% endif %}
       <p class="guest-name">{{ guest.guest_name }}</p>
