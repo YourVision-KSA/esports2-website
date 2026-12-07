@@ -249,6 +249,21 @@ CONTENT = {
         "checked_in": "حضر",
         "revoked": "ملغاة",
     },
+    # Staff print kit (bracket sheets, player and guest lists) ---------------- DRAFT
+    "PRINT_HINT": "اطبع هذه الصفحة من المتصفح (Ctrl+P أو ⌘P) على ورق A4.",
+    "PRINT_HINT_BRACKET": (
+        "اطبع هذه الصفحة من المتصفح (Ctrl+P أو ⌘P) على ورق A4 بالعرض. كل بطولة في صفحة."
+    ),
+    "PRINT_AS_OF": "تاريخ الطباعة: {time}",
+    "PRINT_NO_DRAW": "لم تُجرَ القرعة لهذه البطولة بعد",
+    "PRINT_PLAYERS_TITLE": "قائمة اللاعبين المؤكدين",
+    "PRINT_VIPS_TITLE": "قائمة الضيوف",
+    "PRINT_CONTROLLED": (
+        "نسخة مضبوطة فيها بيانات شخصية — لا تُصوَّر، وتُعاد إلى المنظمين بعد الفعالية."
+    ),
+    "PRINT_GAMERTAG": "اسم اللاعب (Gamer Tag)",
+    "PRINT_GUEST_NAME": "اسم الضيف",
+    "PRINT_ORG": "الجهة",
     # Privacy notice (all DRAFT — DEC-08; [brackets] = owner input needed) --------------
     "PRIVACY_TITLE": "سياسة الخصوصية",
     "PRIVACY_INTRO": "توضّح هذه السياسة البيانات التي نجمعها عبر هذا الموقع، وسبب جمعها، ومدة الاحتفاظ بها، وحقوقك المتعلقة بها، وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية.",
