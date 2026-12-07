@@ -11,7 +11,6 @@ never the enforcement mechanism (CLAUDE.md hard rule 2).
 import enum
 from functools import wraps
 
-from django.http import HttpResponseForbidden
 from django.utils import timezone
 
 from .models import SiteConfig
@@ -64,11 +63,10 @@ def require_phase(*phases: Phase):
         def wrapped(request, *args, **kwargs):
             if current_phase() in phases:
                 return view(request, *args, **kwargs)
-            if request.method == "POST":
-                return HttpResponseForbidden("closed")
             from .views import phase_closed
 
-            return phase_closed(request)
+            # POST: same Arabic closed page as the GET, but 403 so nothing treats it as success.
+            return phase_closed(request, status=403 if request.method == "POST" else 200)
 
         return wrapped
 

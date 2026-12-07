@@ -7,7 +7,7 @@ wrong tokens get a uniform 404 (no oracle).
 import logging
 
 from django.conf import settings
-from django.http import Http404, HttpResponseForbidden
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 
@@ -15,6 +15,7 @@ from core import privacy, qr, turnstile
 from core.models import Game
 from core.phases import Phase, current_phase, require_phase
 from core.security import client_ip
+from core.views import phase_closed
 
 from . import abuse, services
 from .models import Player, Registration, RegistrationAttempt
@@ -83,8 +84,9 @@ def register_form(request, slug):
 
     if not _registration_open():
         if request.method == "POST":
-            return HttpResponseForbidden("closed")
-        return render(request, "core/closed.html", {"message_key": "REG_CLOSED"})
+            # Same themed Arabic page as the GET, with 403 (docs/routes.md).
+            return phase_closed(request, "REG_CLOSED", status=403)
+        return phase_closed(request, "REG_CLOSED")
 
     game = get_object_or_404(Game, slug=slug, status=Game.Status.CONFIRMED)
 

@@ -65,9 +65,10 @@ def healthz(request):
     return HttpResponse("ok")
 
 
-def phase_closed(request, message_key: str = "PHASE_SOON"):
-    """Generic closed-state page used by the phase gate on GETs."""
-    return render(request, "core/closed.html", {"message_key": message_key})
+def phase_closed(request, message_key: str = "PHASE_SOON", status: int = 200):
+    """Themed Arabic closed-state page used by the phase gates. GETs get status 200;
+    a POST outside its window gets the same page with status 403 (docs/routes.md)."""
+    return render(request, "core/closed.html", {"message_key": message_key}, status=status)
 
 
 @csrf_exempt  # authenticated by the shared INTERNAL_TOKEN, called by Cloud Scheduler
