@@ -26,15 +26,17 @@ from .models import Invitation
 class InvitationAdmin(admin.ModelAdmin):
     list_display = (
         "guest_name",
+        "kind",
         "organization",
         "status",
         "sent_at",
         "checked_in_at",
         "checked_in_by",
     )
-    list_filter = ("status", "organization")
+    list_filter = ("kind", "status", "organization")
     search_fields = ("guest_name", "organization", "contact_email")
     fields = (
+        "kind",
         "guest_name",
         "organization",
         "contact_email",
@@ -48,7 +50,7 @@ class InvitationAdmin(admin.ModelAdmin):
     readonly_fields = ("status", "sent_at", "checked_in_at", "checked_in_by", "invite_url")
     actions = [
         export_csv_action(
-            ["guest_name", "organization", "status", "contact_email", "contact_phone"]
+            ["guest_name", "kind", "organization", "status", "contact_email", "contact_phone"]
         ),
         "mark_sent",
         "revoke",

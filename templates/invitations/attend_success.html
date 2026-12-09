@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ content.ATTEND_TITLE }}{% endblock %}
+{% block funnel_tag %}ATTEND{% endblock %}
+{% block content %}
+<div class="funnel">
+  <div class="panel attend-done">
+    {% if created %}
+    <h1>{{ content.ATTEND_OK }}</h1>
+    <div style="font-size: 13px; color: var(--muted);">{{ content.ATTEND_SAVE_LINK }}</div>
+    <div class="token-box" id="badge-link" dir="ltr">{{ badge_url }}</div>
+    {# Copy button: hidden until static/js/main.js shows it, so without JavaScript there is no dead button. #}
+    <div class="copy-row">
+      <button type="button" class="btn btn-ghost" data-copy="#badge-link" data-copied="{{ content.REG_LINK_COPIED }}" hidden>{{ content.REG_COPY_LINK }}</button>
+      <span class="copy-status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="attend-actions">
+      <a class="btn btn-primary" href="{{ badge_url }}">{{ content.BADGE_TITLE }}</a>
+      {# Phone channel until an SMS provider is decided (DEC-18): opens WhatsApp with the
+         link ready to send to yourself. rel=noopener: external site. #}
+      <a class="btn btn-ghost" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ content.ATTEND_WHATSAPP }}</a>
+    </div>
+    <div style="font-size: 12px; color: var(--muted);">{{ content.ATTEND_EMAILED }}</div>
+    {% else %}
+    {# Repeat registration: the stored email got the link again — never shown on screen. #}
+    <h1>{{ content.ATTEND_OK }}</h1>
+    <p>{{ content.ATTEND_DUP }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

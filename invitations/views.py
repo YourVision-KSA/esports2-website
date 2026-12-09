@@ -1,16 +1,26 @@
 """Invitation views: the public guest page (uniform 404 for unknown/revoked
-tokens — no validity oracle) and the door-staff check-in page."""
+tokens — no validity oracle), self-service attendance registration (/attend/),
+and the door-staff check-in page."""
 
+import logging
+from urllib.parse import quote
+
+from django.conf import settings
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
-from core import audit, qr
+from core import audit, privacy, qr, turnstile
+from core.phases import Phase, require_phase
+from core.security import client_ip
 from core.staff import printed_at, staff_page
+from core.views import phase_closed
 
 from . import services
 from .models import Invitation
+
+log = logging.getLogger(__name__)
 
 
 @never_cache
@@ -50,10 +60,80 @@ def invite_badge(request, token):
         request,
         "badges/badge.html",
         {
-            "kind": "guest",
+            # "vip" / "visitor" / "booth" — the template maps each to its Arabic label
+            # and accent colour (attendance-badges spec 2026-12-09).
+            "kind": invitation.kind,
             "person_name": invitation.guest_name,
             "subtitle": invitation.organization,
             "qr_svg": qr.qr_svg(invitation.invite_url()),
+        },
+    )
+
+
+def _attend_form_page(request, form, status=200, error_key=None):
+    return render(
+        request,
+        "invitations/attend.html",
+        {
+            "form": form,
+            "error_key": error_key,
+            # The widget is shown only when the server will actually check it.
+            "turnstile_site_key": settings.TURNSTILE_SITE_KEY if settings.TURNSTILE_ENABLED else "",
+        },
+        status=status,
+    )
+
+
+@never_cache
+@require_phase(Phase.REGISTRATION, Phase.EVENT, closed_key="ATTEND_CLOSED")
+def attend(request):
+    """Self-service attendance registration (attendance-badges spec 2026-12-09):
+    visitors and booth exhibitors register and get a printable QR badge.
+
+    Same protections as tournament registration, in the same order: privacy notice
+    complete before any personal data is collected (audit 2026-11-13, finding 4),
+    then form validity, then Turnstile verified server-side (fail OR outage →
+    reject and retry; nothing is ever held).
+
+    The success page shows the badge link ONCE, on creation, to the person who just
+    typed their own data. A repeat registration only re-sends the email to the stored
+    address — see services.register_attendee.
+    """
+    from .forms import AttendanceForm
+
+    if not privacy.notice_complete():
+        log.warning("attendance blocked: %s", privacy.STAFF_MESSAGE)
+        status = 403 if request.method == "POST" else 200
+        return phase_closed(request, "ATTEND_CLOSED", status=status)
+
+    if request.method != "POST":
+        return _attend_form_page(request, AttendanceForm())
+
+    form = AttendanceForm(request.POST)
+    if not form.is_valid():
+        return _attend_form_page(request, form)
+
+    passed = turnstile.verify(request.POST.get("cf-turnstile-response", ""), client_ip(request))
+    if passed is not True:  # False = failed, None = Turnstile unreachable: both rejected
+        return _attend_form_page(request, form, status=400, error_key="ERR_RETRY")
+
+    invitation, created = services.register_attendee(
+        kind=form.cleaned_data["kind"],
+        full_name=form.cleaned_data["full_name"],
+        phone=form.cleaned_data["phone"],
+        email=form.cleaned_data["email"],
+        organization=form.cleaned_data["organization"],
+    )
+    badge_url = invitation.badge_url() if created else ""
+    return render(
+        request,
+        "invitations/attend_success.html",
+        {
+            "created": created,
+            "badge_url": badge_url,
+            # WhatsApp self-share: the phone channel until an SMS provider is decided
+            # (DEC-18) — opens WhatsApp with the link ready to send to yourself.
+            "whatsapp_url": f"https://wa.me/?text={quote(badge_url)}" if badge_url else "",
         },
     )
 
@@ -174,7 +254,10 @@ def staff_print_vips(request):
     cached, and every view writes an AuditLog row."""
     guests = list(
         Invitation.objects.filter(
-            status__in=[Invitation.Status.SENT, Invitation.Status.CHECKED_IN]
+            status__in=[Invitation.Status.SENT, Invitation.Status.CHECKED_IN],
+            # VIPs only: self-registered visitors/booth badges would swamp the paper
+            # sheet, and the door checks them by QR (attendance-badges spec 2026-12-09).
+            kind=Invitation.Kind.VIP,
         ).order_by("guest_name", "pk")
     )
     audit.record(

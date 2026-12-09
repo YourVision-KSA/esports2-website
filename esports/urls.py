@@ -34,6 +34,7 @@ urlpatterns = [
     path("r/", include("registration.manage_urls")),
     path("bracket/", include("bracket.urls")),
     path("api/", include("bracket.api_urls")),
+    path("attend/", invitation_views.attend, name="attend"),
     path("invite/", include("invitations.urls")),
     path("staff/results/", include("bracket.staff_urls")),
     path("staff/checkin/", include("invitations.staff_urls")),

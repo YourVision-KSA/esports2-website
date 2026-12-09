@@ -169,6 +169,7 @@ def test_admin_contact_edit_is_audited_without_the_contact_values(admin_client, 
     admin_client.post(
         f"/staff/invitations/invitation/{invitation.pk}/change/",
         {
+            "kind": "vip",  # the admin form preselects the default (attendance badges 2026-12-09)
             "guest_name": "د. سارة",
             "organization": "الاتحاد",
             "contact_email": "new.private@example.com",

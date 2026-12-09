@@ -1,17 +1,20 @@
-{# Entry badge — players and VIP guests (entry-badges spec 2026-11-24). #}
+{# Entry badge — players, VIP guests, visitors and booth exhibitors #}
+{# (entry-badges spec 2026-11-24; attendance badges 2026-12-09). #}
 {# Print-first: light card so it photocopies and saves ink; brand fonts from base. #}
+{# Game styling (HUD corner brackets, per-kind accent, grid) is CSS-only decoration. #}
 {% extends "base.html" %}
 {% block title %}{{ content.BADGE_TITLE }}{% endblock %}
 {% block header %}{% endblock %}
 {% block footer %}{% endblock %}
 {% block content %}
 <div class="badge-wrap">
-  <div class="badge-card">
+  <div class="badge-card badge--{{ kind }}">
+    <span class="badge-frame" aria-hidden="true"></span>
     <div class="badge-brand">
       <span class="badge-event">{{ content.LOGO_TITLE }}</span>
       <span class="badge-sub">{{ content.LOGO_SUB }}</span>
     </div>
-    <span class="badge-kind">{% if kind == "player" %}{{ content.BADGE_PLAYER }}{% else %}{{ content.BADGE_GUEST }}{% endif %}</span>
+    <span class="badge-kind">{% if kind == "player" %}{{ content.BADGE_PLAYER }}{% elif kind == "visitor" %}{{ content.BADGE_VISITOR }}{% elif kind == "booth" %}{{ content.BADGE_BOOTH }}{% else %}{{ content.BADGE_GUEST }}{% endif %}</span>
     <h1 class="badge-name">{{ person_name }}</h1>
     {% if subtitle %}<p class="badge-sub-line">{{ subtitle }}</p>{% endif %}
     <div class="badge-qr" role="img" aria-label="QR">{{ qr_svg }}</div>

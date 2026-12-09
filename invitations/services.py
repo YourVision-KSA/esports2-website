@@ -1,7 +1,7 @@
 """Check-in: race-safe single use (docs/data-model.md). The conditional UPDATE
 guarantees exactly one concurrent scan succeeds."""
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core import audit
@@ -13,6 +13,65 @@ class CheckInResult:
     OK = "ok"
     ALREADY = "already"
     INVALID = "invalid"
+
+
+def queue_badge_email(invitation: Invitation) -> None:
+    """Queue the attendance-confirmation email with the badge link. Call inside the
+    caller's transaction (core/outbox.py contract); the outbox clears the body after
+    delivery, so the badge link (a door credential) is not kept once sent."""
+    from core import outbox
+    from core.content import CONTENT
+
+    outbox.queue(
+        invitation.contact_email,
+        CONTENT["EMAIL_ATTEND_SUBJECT"].format(site_name=CONTENT["SITE_NAME"]),
+        CONTENT["EMAIL_ATTEND_BODY"].format(
+            name=invitation.guest_name,
+            kind=CONTENT["INVITE_KIND"][invitation.kind],
+            badge_url=invitation.badge_url(),
+        ),
+    )
+
+
+def register_attendee(
+    *, kind: str, full_name: str, phone: str, email: str, organization: str = ""
+) -> tuple[Invitation, bool]:
+    """Self-service attendance registration (attendance-badges spec 2026-12-09).
+    Returns (invitation, created).
+
+    Created rows start SENT: the confirmation email is queued in the same transaction,
+    and only SENT badges can check in at the door (check_in above).
+
+    A repeat registration (same kind + phone, not revoked) creates nothing and instead
+    re-queues the email to the ORIGINAL stored address. The badge link is never shown
+    to the repeat submitter — typing someone's phone number must not hand out their
+    door credential.
+    """
+    try:
+        with transaction.atomic():
+            invitation = Invitation.objects.create(
+                kind=kind,
+                guest_name=full_name,
+                organization=organization,
+                contact_email=email,
+                contact_phone=phone,
+                status=Invitation.Status.SENT,
+                sent_at=timezone.now(),
+            )
+            queue_badge_email(invitation)
+            return invitation, True
+    except IntegrityError:
+        # uniq_active_attendee_phone: this phone already holds an active badge of this
+        # kind. Recover it and re-send the link to the address stored back then.
+        existing = (
+            Invitation.objects.filter(kind=kind, contact_phone=phone)
+            .exclude(status=Invitation.Status.REVOKED)
+            .first()
+        )
+        if existing and existing.contact_email:
+            with transaction.atomic():
+                queue_badge_email(existing)
+        return existing, False
 
 
 def check_in(token: str, actor) -> tuple[str, Invitation | None]:

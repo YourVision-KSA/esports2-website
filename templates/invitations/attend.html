@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ content.ATTEND_TITLE }}{% endblock %}
+{% block funnel_tag %}ATTEND{% endblock %}
+{% block content %}
+<div class="funnel">
+  <h1>{{ content.ATTEND_TITLE }}</h1>
+  <p class="lead">{{ content.ATTEND_INTRO }}</p>
+
+  {% if error_key == "ERR_RETRY" %}<p class="error">{{ content.ERR_RETRY }}</p>{% endif %}
+
+  <form method="post" class="panel">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {# Fields written out (not form.as_p) so each error sits UNDER its own field — same #}
+    {# reasoning as the registration form (QA 2026-12-07). #}
+    {% for field in form %}
+    <div class="field{% if field.name == 'kind' %} field-kind{% endif %}">{{ field.label_tag }} {{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    {% if turnstile_site_key %}
+    <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    {% endif %}
+    <button type="submit">{{ content.REG_SUBMIT }}</button>
+  </form>
+</div>
+{% endblock %}

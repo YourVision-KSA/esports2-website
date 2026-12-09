@@ -779,18 +779,46 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
   padding: 40px 16px;
 }
 .badge-card {
+  /* Per-kind accent (attendance badges 2026-12-09). Default = player (brand cyan);
+     the badge--<kind> classes below override it. Triplet drives translucent fills. */
+  --badge-accent: var(--accent);
+  --badge-accent-rgb: var(--accent-rgb);
+  position: relative;
   width: 320px;
-  background: #fff;
+  background:
+    /* faint HUD grid — pure decoration; browsers may drop it in print, fine */
+    linear-gradient(rgb(var(--badge-accent-rgb) / 0.05) 1px, transparent 1px) 0 0 / 100% 24px,
+    linear-gradient(90deg, rgb(var(--badge-accent-rgb) / 0.05) 1px, transparent 1px) 0 0 / 24px 100%,
+    #fff;
   color: #0B1220;
   border-radius: 14px;
   border: 1px solid #D7DEE8;
-  border-top: 6px solid var(--accent);
+  border-top: 6px solid var(--badge-accent);
   padding: 26px 22px 22px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
+}
+.badge--guest, .badge--vip { --badge-accent: var(--gold); --badge-accent-rgb: var(--gold-rgb); }
+.badge--visitor { --badge-accent: var(--accent-2); --badge-accent-rgb: var(--accent-2-rgb); }
+/* Booth: the badge's own paper-ink colour — solid dark, instantly distinct on paper. */
+.badge--booth { --badge-accent: #0B1220; --badge-accent-rgb: 11 18 32; }
+/* HUD corner brackets: two 2px strokes per corner, drawn as background gradients. */
+.badge-frame {
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+  --bk: linear-gradient(var(--badge-accent), var(--badge-accent));
+  background:
+    var(--bk) top left    / 16px 2px, var(--bk) top left    / 2px 16px,
+    var(--bk) top right   / 16px 2px, var(--bk) top right   / 2px 16px,
+    var(--bk) bottom left / 16px 2px, var(--bk) bottom left / 2px 16px,
+    var(--bk) bottom right/ 16px 2px, var(--bk) bottom right/ 2px 16px;
+  background-repeat: no-repeat;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 .badge-brand { display: flex; flex-direction: column; gap: 2px; }
 .badge-event { font-family: var(--font-display, inherit); font-weight: 800; font-size: 17px; }
@@ -800,10 +828,24 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
   font-weight: 700;
   letter-spacing: 0.5px;
   color: #0B1220;
-  background: rgb(var(--accent-rgb) / 0.18);
-  border: 1px solid rgb(var(--accent-rgb) / 0.55);
+  background: rgb(var(--badge-accent-rgb) / 0.16);
+  border: 1px solid rgb(var(--badge-accent-rgb) / 0.6);
   border-radius: 999px;
   padding: 3px 14px;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+/* Skewed accent slashes flanking the kind chip — the site's slash motif (.tag .slash). */
+.badge-kind::before, .badge-kind::after {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  background: var(--badge-accent);
+  transform: skewX(-12deg) translateY(-2px);
+  margin-inline: 8px;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 /* The global h1 rule makes headings white (dark theme); the badge card is white paper, so its
    name needs its own dark colour — screen and print (rehearsal 2026-12-07). */
@@ -812,6 +854,13 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
 .badge-qr { width: 160px; height: 160px; margin-top: 8px; }
 .badge-qr svg { width: 100%; height: 100%; display: block; }
 .badge-hint { font-size: 11px; color: #5A6A80; margin: 4px 0 0; }
+/* ---- /attend/ — attendance registration (visitors + booth exhibitors) ---- */
+.field-kind > div { display: flex; gap: 22px; flex-wrap: wrap; }
+.field-kind > div div { display: flex; align-items: center; gap: 8px; }
+.field-kind input[type="radio"] { width: auto; accent-color: var(--accent); }
+.attend-done { display: flex; flex-direction: column; gap: 12px; }
+.attend-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
 @media print {
   /* Authored @page margins make browsers drop their default header/footer text —
      which includes the page URL: on the player badge that would print the manage
