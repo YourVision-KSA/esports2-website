@@ -77,6 +77,22 @@ Player badges ride the same door (entry badges 2026-11-24; `registration/tests/t
 | `test_badge_print_css_suppresses_browser_headers` | the print stylesheet authors `@page` margins, so browsers drop their default header/footer (the page URL — on the player badge that would be the manage link) |
 | `test_no_inline_event_handlers_in_templates` / `test_no_inline_script_blocks_in_templates` (`core/tests/test_no_inline_script.py`) | no template has an inline `on…=` handler or inline `<script>`: the production CSP has no `'unsafe-inline'`, so they never run (the badge print button was dead in production — review 2026-12-07); print buttons use `data-print`, wired in `static/js/main.js` |
 
+Attendance badges (visitors + booth exhibitors, 2026-12-09;
+`invitations/tests/test_attendance.py`):
+
+| Test | Assert |
+|---|---|
+| `test_attend_creates_sent_invitation_and_queues_email` | valid POST creates a SENT invitation of the chosen kind and queues the confirmation email containing the badge URL |
+| `test_attend_duplicate_phone_resends_email_only` | same kind+phone again → no new row, the STORED email gets the link again, and the response never contains the badge URL (no credential oracle) |
+| `test_attend_duplicate_phone_race` (concurrency) | 2 simultaneous posts with one phone → exactly one row (uniq_active_attendee_phone) |
+| `test_attend_booth_requires_org` | booth kind without an org name → form error ATTEND-ERR-ORG, nothing created |
+| `test_attend_phase_gated` | pre/vote/permits → closed page; POST → 403; archive → closed |
+| `test_attend_requires_privacy_notice` | unfilled privacy placeholders → closed page, no data collected |
+| `test_attend_turnstile_rejected` | failed/unreachable Turnstile → 400 ERR-RETRY, nothing created |
+| `test_visitor_booth_badge_labels` | the badge page shows the right Arabic kind label per kind and the booth badge carries the org name |
+| `test_visitor_checkin_at_door` | a self-registered badge QR checks in once at /staff/checkin/; second scan → "already" |
+| `test_vip_print_list_excludes_attendees` | /staff/print/vips/ lists kind=vip only |
+
 ## Printed event-day fallback (print kit 2026-12-07)
 
 `core/tests/test_print_kit.py` — `/staff/print/bracket/`, `/staff/print/players/`,

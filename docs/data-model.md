@@ -168,16 +168,24 @@ seats, the rest = player2 seats), so lone players land in different quarters/hal
 
 | Field | Notes |
 |---|---|
-| guest_name, organization | shown to door staff for ID check |
-| contact_email / contact_phone | at least one |
+| kind | `vip` (default; staff-created in the admin) \| `visitor` \| `booth` (both self-service via `/attend/` — attendance badges 2026-12-09). All kinds share token, badge page and door check-in |
+| guest_name, organization | shown to door staff for ID check; organization required for `booth` (the booth's name on the badge) |
+| contact_email / contact_phone | at least one; for self-service kinds both are required (email carries the badge link; phone normalized `+9665XXXXXXXX` like Player.phone) |
 | token | **unique**, ≥128-bit urlsafe random; QR encodes `https://<domain>/invite/<token>` |
-| status | `created` → `sent` → `checked_in` \| `revoked` |
+| status | `created` → `sent` → `checked_in` \| `revoked`. Self-service rows are born `sent` (their confirmation email is queued in the same transaction, and only SENT badges check in) |
 | sent_at / checked_in_at | datetimes |
 | checked_in_by | FK → staff user |
 
+**uniq_active_attendee_phone**: partial unique constraint on (kind, contact_phone) for
+kind ∈ {visitor, booth} and status ≠ revoked — two concurrent `/attend/` posts with the
+same phone cannot both create a row. The repeat submitter never sees the existing badge
+link; the stored email gets it again (no credential oracle via phone numbers).
+
 Status changes happen only in invitations/services.py (check_in, mark_sent, revoke,
-undo_checkin — each a conditional update + AuditLog row); the admin form shows status
-read-only. Door staff need only the `checkin_invitation` permission.
+undo_checkin — each a conditional update + AuditLog row; register_attendee creates
+self-service rows). The admin form shows status read-only. Door staff need only the
+`checkin_invitation` permission. The printed VIP list (`/staff/print/vips/`) stays
+kind=vip only.
 
 **Single-use check-in** (atomic, race-safe):
 `UPDATE invitation SET status='checked_in', checked_in_at=now(), checked_in_by=?
