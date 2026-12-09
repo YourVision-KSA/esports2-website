@@ -72,20 +72,23 @@ registrations and brackets continuously from first deploy.
 1. Domain on Cloudflare (final domain BEFORE the vote opens — DEC-04), DNS proxied, Full
    (strict) TLS.
 2. **Cache rules** (order matters):
-   - BYPASS: `/vote*`, `/register*`, `/r/*`, `/invite/*`, `/staff*`, `/healthz`, `/internal/*`, `/beacon/*`
+   - BYPASS: `/vote*`, `/register*`, `/attend*`, `/r/*`, `/invite/*`, `/staff*`, `/healthz`, `/internal/*`, `/beacon/*`
    - Cache 1 y immutable: `/static/*` — explicitly include `.glb .ktx2 .woff2` (not cached by default)
    - Edge TTL 10 s: `/api/bracket/*`
    - Edge TTL 60 s: `/` and other content pages (respect origin Cache-Control)
 3. **Rate limiting**: POST `/vote/` 10/min/IP → managed challenge; POST `/register/*`
-   5/min/IP → managed challenge; `/staff/` login 5/min/IP → block 10 min;
+   5/min/IP → managed challenge; POST `/attend/` 10/min/IP → managed challenge
+   (attendance badges 2026-12-09); `/staff/` login 5/min/IP → block 10 min;
    POST `/beacon/*` 6/min/IP → block (keeps the anonymous 3D counters honest).
    The app has its own limits too — they hold even if an edge rule is missing:
-   registration (registration/abuse.py, `REG_*`), vote bursts (`VOTE_*`), staff login
-   (core/staff_login.py, `STAFF_LOGIN_*`) and the beacon (`BEACON_PER_NETWORK_10MIN`, per
-   network per 10 min, in process memory → 429). All app limits count per client network:
-   the address for IPv4, the /64 for IPv6.
-   Note: the POST `/register/*` 5/min/IP edge rule also counts the whole campus NAT as one
-   IP; use **managed challenge** (as above), never block, for that rule.
+   registration (registration/abuse.py, `REG_*`), attendance (invitations/abuse.py,
+   `ATTEND_PER_NETWORK_10MIN`, plus the per-address email throttle in
+   invitations/services.py and the per-phone DB constraint), vote bursts (`VOTE_*`),
+   staff login (core/staff_login.py, `STAFF_LOGIN_*`) and the beacon
+   (`BEACON_PER_NETWORK_10MIN`, per network per 10 min, in process memory → 429). All
+   app limits count per client network: the address for IPv4, the /64 for IPv6.
+   Note: the POST `/register/*` and `/attend/` edge rules also count the whole campus
+   NAT as one IP; use **managed challenge** (as above), never block, for those rules.
 4. **Turnstile**: create one widget covering the domain; site key → env `TURNSTILE_SITE_KEY`,
    secret → Secret Manager. Both the vote and the registration form use it.
 5. **Origin shield** (security review 2026-10-22, M1): generate a secret (`openssl rand -hex 32`)

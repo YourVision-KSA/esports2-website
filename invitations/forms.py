@@ -39,7 +39,9 @@ class AttendanceForm(forms.Form):
     )
     # Required here (unlike tournament registration): the badge link is delivered
     # by email, and ATTEND-DUP recovery can only re-send to a stored address.
-    email = forms.EmailField(label=CONTENT["ATTEND_FIELD_EMAIL"])
+    # max_length matches the 254-char DB column, so an oversized address is a form
+    # error, not a DataError 500 (review 2026-12-09).
+    email = forms.EmailField(max_length=254, label=CONTENT["ATTEND_FIELD_EMAIL"])
     organization = forms.CharField(
         max_length=120, required=False, label=CONTENT["ATTEND_FIELD_ORG"]
     )

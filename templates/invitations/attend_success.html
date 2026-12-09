@@ -22,8 +22,9 @@
     <div style="font-size: 12px; color: var(--muted);">{{ content.ATTEND_EMAILED }}</div>
     {% else %}
     {# Repeat registration: the stored email got the link again — never shown on screen. #}
+    {# A staff-created row may have no email at all; don't claim one was sent then. #}
     <h1>{{ content.ATTEND_OK }}</h1>
-    <p>{{ content.ATTEND_DUP }}</p>
+    <p>{% if emailed %}{{ content.ATTEND_DUP }}{% else %}{{ content.ATTEND_DUP_NO_EMAIL }}{% endif %}</p>
     {% endif %}
   </div>
 </div>

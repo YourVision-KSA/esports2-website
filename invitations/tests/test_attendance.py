@@ -10,8 +10,14 @@ The critical properties:
     two concurrent posts from creating two badges.
 """
 
+from datetime import timedelta
+from io import StringIO
+
 import pytest
 from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.test import override_settings
+from django.utils import timezone
 
 from conftest import run_concurrently, set_phase
 from core.content import CONTENT
@@ -90,18 +96,41 @@ def test_attend_duplicate_phone_resends_email_only(client, phase_registration):
     invitation = Invitation.objects.get()
     assert OutboxEmail.objects.count() == 1
 
-    # Same phone again — even with a DIFFERENT typed email address.
+    # Same phone again — even with a DIFFERENT typed email address. Within the resend
+    # window nothing new is queued (anti-bombing, review 2026-12-09), but the page
+    # still points the visitor at the stored inbox.
     response = _post(client, email="attacker@example.com", full_name="شخص آخر")
     assert response.status_code == 200
     assert Invitation.objects.count() == 1  # nothing new
-
-    emails = list(OutboxEmail.objects.order_by("pk"))
-    assert len(emails) == 2
-    assert emails[1].to_email == "visitor@example.com"  # the STORED address, not the typed one
+    assert OutboxEmail.objects.count() == 1  # throttled: a link reached that inbox already
 
     body = response.content.decode()
     assert CONTENT["ATTEND_DUP"] in body
     assert invitation.token not in body  # the credential is never re-shown
+
+    # Once the window has passed, the repeat queues one email — to the STORED address.
+    OutboxEmail.objects.update(created_at=timezone.now() - timedelta(minutes=16))
+    response = _post(client, email="attacker@example.com")
+    assert response.status_code == 200
+    emails = list(OutboxEmail.objects.order_by("pk"))
+    assert len(emails) == 2
+    assert emails[1].to_email == "visitor@example.com"  # never the attacker's typed one
+
+
+def test_attend_duplicate_without_stored_email_says_contact_organizers(client, phase_registration):
+    """A staff-created row may have a phone but no email; the page must not claim an
+    email was re-sent then (review 2026-12-09)."""
+    Invitation.objects.create(
+        kind=Invitation.Kind.VISITOR,
+        guest_name="زائر مكتبي",
+        contact_phone=NORMALIZED,
+        status=Invitation.Status.SENT,
+    )
+    response = _post(client)
+    assert response.status_code == 200
+    assert Invitation.objects.count() == 1
+    assert not OutboxEmail.objects.exists()
+    assert CONTENT["ATTEND_DUP_NO_EMAIL"] in response.content.decode()
 
 
 def test_attend_same_phone_can_hold_visitor_and_booth_badges(client, phase_registration):
@@ -127,7 +156,7 @@ def test_attend_duplicate_phone_race(phase_registration):
     results = run_concurrently(submit, submit)
     assert [exc for _, exc in results] == [None, None]
     assert Invitation.objects.count() == 1
-    assert sum(1 for (_, created), _exc in results if created) == 1
+    assert sum(1 for (_, created, _emailed), _exc in results if created) == 1
 
 
 # ---------------------------------------------------------------------------------
@@ -193,7 +222,7 @@ def test_attend_turnstile_rejected(client, phase_registration, monkeypatch, verd
 
 
 def _attendee(kind=Invitation.Kind.VISITOR, **kwargs):
-    invitation, _created = services.register_attendee(
+    invitation, _created, _emailed = services.register_attendee(
         kind=kind,
         full_name=kwargs.pop("full_name", "زائر تجريبي"),
         phone=kwargs.pop("phone", NORMALIZED),
@@ -235,6 +264,49 @@ def test_visitor_checkin_at_door(db):
 
     result, _ = services.check_in(invitation.token, actor)
     assert result == services.CheckInResult.ALREADY
+
+
+@override_settings(ATTEND_PER_NETWORK_10MIN=1)
+def test_attend_network_flood_limited(client, phase_registration):
+    """App-side ceiling (invitations/abuse.py): holds even without the Cloudflare rule.
+    The limit counts POSTs per network, cheapest check first — the refused POST does
+    no form/Turnstile/DB work."""
+    assert _post(client).status_code == 200
+    response = _post(client, phone="0512345679")
+    assert response.status_code == 429
+    assert CONTENT["REG_RATE_LIMITED"] in response.content.decode()
+    assert Invitation.objects.count() == 1  # the refused POST created nothing
+
+
+def test_attend_overlong_email_is_a_form_error_not_a_500(client, phase_registration):
+    """A valid-format address longer than the 254-char column must fail in the form
+    (Arabic message), never as a database DataError (review 2026-12-09)."""
+    response = _post(client, email=("a" * 250) + "@example.com")
+    assert response.status_code == 200
+    assert not Invitation.objects.exists()
+
+
+def test_staff_can_record_multiple_visitors_without_phones(db):
+    """The constraint exempts empty phones: walk-ins recorded by staff in the admin
+    have no phone, and two of them must not collide (review 2026-12-09)."""
+    for name in ("زائر ١", "زائر ٢"):
+        Invitation.objects.create(
+            kind=Invitation.Kind.VISITOR, guest_name=name, status=Invitation.Status.SENT
+        )
+    assert Invitation.objects.count() == 2
+
+
+def test_purge_pii_scrubs_active_attendees(db):
+    """Regression (review 2026-12-09): the end-of-life purge blanks every
+    contact_phone in one UPDATE; with 2+ active visitor badges that must not trip
+    uniq_active_attendee_phone and roll the whole purge back."""
+    _attendee()
+    _attendee(phone="+966512345679", email="second@example.com")
+    set_phase(Phase.ARCHIVE)
+    call_command("purge_pii", "--yes", stdout=StringIO())
+    assert Invitation.objects.count() == 2
+    assert not Invitation.objects.exclude(contact_phone="").exists()
+    assert not Invitation.objects.exclude(guest_name="purged").exists()
 
 
 def test_vip_print_list_excludes_attendees(client, db):

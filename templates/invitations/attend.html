@@ -6,7 +6,8 @@
   <h1>{{ content.ATTEND_TITLE }}</h1>
   <p class="lead">{{ content.ATTEND_INTRO }}</p>
 
-  {% if error_key == "ERR_RETRY" %}<p class="error">{{ content.ERR_RETRY }}</p>{% endif %}
+  {% if error_key == "ERR_RETRY" %}<p class="error">{{ content.ERR_RETRY }}</p>
+  {% elif error_key == "REG_RATE_LIMITED" %}<p class="error">{{ content.REG_RATE_LIMITED }}</p>{% endif %}
 
   <form method="post" class="panel">
     {% csrf_token %}

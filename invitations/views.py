@@ -90,15 +90,23 @@ def attend(request):
     """Self-service attendance registration (attendance-badges spec 2026-12-09):
     visitors and booth exhibitors register and get a printable QR badge.
 
-    Same protections as tournament registration, in the same order: privacy notice
-    complete before any personal data is collected (audit 2026-11-13, finding 4),
-    then form validity, then Turnstile verified server-side (fail OR outage →
-    reject and retry; nothing is ever held).
+    POST protections, cheapest first (review 2026-12-09; lighter than tournament
+    registration on purpose — there is no seat race here):
+
+    1. privacy notice complete before any personal data is collected
+       (audit 2026-11-13, finding 4)
+    2. per-network flood ceiling (invitations/abuse.py) → 429, nothing else evaluated
+    3. form valid
+    4. Turnstile, verified server-side (fail OR outage → reject, visitor retries;
+       nothing is ever held)
+    5. services.register_attendee: the DB constraint caps rows per phone, and repeat
+       emails are throttled per address (RESEND_WINDOW)
 
     The success page shows the badge link ONCE, on creation, to the person who just
     typed their own data. A repeat registration only re-sends the email to the stored
-    address — see services.register_attendee.
+    address.
     """
+    from . import abuse
     from .forms import AttendanceForm
 
     if not privacy.notice_complete():
@@ -109,6 +117,10 @@ def attend(request):
     if request.method != "POST":
         return _attend_form_page(request, AttendanceForm())
 
+    if not abuse.attend_allowed(request):
+        form = AttendanceForm(request.POST)
+        return _attend_form_page(request, form, status=429, error_key="REG_RATE_LIMITED")
+
     form = AttendanceForm(request.POST)
     if not form.is_valid():
         return _attend_form_page(request, form)
@@ -117,7 +129,7 @@ def attend(request):
     if passed is not True:  # False = failed, None = Turnstile unreachable: both rejected
         return _attend_form_page(request, form, status=400, error_key="ERR_RETRY")
 
-    invitation, created = services.register_attendee(
+    invitation, created, emailed = services.register_attendee(
         kind=form.cleaned_data["kind"],
         full_name=form.cleaned_data["full_name"],
         phone=form.cleaned_data["phone"],
@@ -130,6 +142,7 @@ def attend(request):
         "invitations/attend_success.html",
         {
             "created": created,
+            "emailed": emailed,
             "badge_url": badge_url,
             # WhatsApp self-share: the phone channel until an SMS provider is decided
             # (DEC-18) — opens WhatsApp with the link ready to send to yourself.

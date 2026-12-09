@@ -92,6 +92,11 @@ Attendance badges (visitors + booth exhibitors, 2026-12-09;
 | `test_visitor_booth_badge_labels` | the badge page shows the right Arabic kind label per kind and the booth badge carries the org name |
 | `test_visitor_checkin_at_door` | a self-registered badge QR checks in once at /staff/checkin/; second scan → "already" |
 | `test_vip_print_list_excludes_attendees` | /staff/print/vips/ lists kind=vip only |
+| `test_attend_network_flood_limited` | over ATTEND_PER_NETWORK_10MIN POSTs from one network → 429, nothing created (invitations/abuse.py) |
+| `test_attend_duplicate_without_stored_email_says_contact_organizers` | dup against a row with no stored email → ATTEND-DUP-NO-EMAIL, no email claimed |
+| `test_attend_overlong_email_is_a_form_error_not_a_500` | 254+-char valid-format email → Arabic form error, never a DataError |
+| `test_staff_can_record_multiple_visitors_without_phones` | empty phones are exempt from uniq_active_attendee_phone |
+| `test_purge_pii_scrubs_active_attendees` | purge_pii blanks all attendee phones in one UPDATE without tripping the constraint |
 
 ## Printed event-day fallback (print kit 2026-12-07)
 

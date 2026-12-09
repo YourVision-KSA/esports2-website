@@ -48,10 +48,17 @@ class Invitation(models.Model):
         constraints = [
             # Self-service kinds: one active badge per phone number per kind, enforced by
             # the database so two concurrent /attend/ posts cannot both create a row.
-            # Staff-created VIP rows are exempt (their phone may be blank or shared).
+            # Staff-created VIP rows are exempt (their phone may be blank or shared), and
+            # so are EMPTY phones: staff may record walk-in visitors without one, and the
+            # end-of-life purge blanks every contact_phone in one UPDATE (review
+            # 2026-12-09 — with "" included, two active visitor rows would collide).
             models.UniqueConstraint(
                 fields=["kind", "contact_phone"],
-                condition=~models.Q(status="revoked") & models.Q(kind__in=["visitor", "booth"]),
+                condition=(
+                    ~models.Q(status="revoked")
+                    & models.Q(kind__in=["visitor", "booth"])
+                    & ~models.Q(contact_phone="")
+                ),
                 name="uniq_active_attendee_phone",
             )
         ]

@@ -1,6 +1,8 @@
 """Check-in: race-safe single use (docs/data-model.md). The conditional UPDATE
 guarantees exactly one concurrent scan succeeds."""
 
+from datetime import timedelta
+
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -15,6 +17,18 @@ class CheckInResult:
     INVALID = "invalid"
 
 
+# A repeat /attend/ POST re-sends the badge email at most once per this window: without
+# it, anyone who can solve Turnstile could bomb a stored address with its own
+# door-credential link by replaying the same phone number (review 2026-12-09).
+RESEND_WINDOW = timedelta(minutes=15)
+
+
+def _attend_subject() -> str:
+    from core.content import CONTENT
+
+    return CONTENT["EMAIL_ATTEND_SUBJECT"].format(site_name=CONTENT["SITE_NAME"])
+
+
 def queue_badge_email(invitation: Invitation) -> None:
     """Queue the attendance-confirmation email with the badge link. Call inside the
     caller's transaction (core/outbox.py contract); the outbox clears the body after
@@ -24,7 +38,7 @@ def queue_badge_email(invitation: Invitation) -> None:
 
     outbox.queue(
         invitation.contact_email,
-        CONTENT["EMAIL_ATTEND_SUBJECT"].format(site_name=CONTENT["SITE_NAME"]),
+        _attend_subject(),
         CONTENT["EMAIL_ATTEND_BODY"].format(
             name=invitation.guest_name,
             kind=CONTENT["INVITE_KIND"][invitation.kind],
@@ -33,19 +47,30 @@ def queue_badge_email(invitation: Invitation) -> None:
     )
 
 
+def _recently_emailed(address: str) -> bool:
+    from core.models import OutboxEmail
+
+    since = timezone.now() - RESEND_WINDOW
+    return OutboxEmail.objects.filter(
+        to_email=address, subject=_attend_subject(), created_at__gte=since
+    ).exists()
+
+
 def register_attendee(
     *, kind: str, full_name: str, phone: str, email: str, organization: str = ""
-) -> tuple[Invitation, bool]:
+) -> tuple[Invitation | None, bool, bool]:
     """Self-service attendance registration (attendance-badges spec 2026-12-09).
-    Returns (invitation, created).
+    Returns (invitation, created, emailed).
 
     Created rows start SENT: the confirmation email is queued in the same transaction,
     and only SENT badges can check in at the door (check_in above).
 
     A repeat registration (same kind + phone, not revoked) creates nothing and instead
-    re-queues the email to the ORIGINAL stored address. The badge link is never shown
-    to the repeat submitter — typing someone's phone number must not hand out their
-    door credential.
+    re-queues the email to the ORIGINAL stored address — at most once per
+    RESEND_WINDOW, and only if that row has an address at all (a staff-created row may
+    not; the caller shows different copy then). The badge link is never shown to the
+    repeat submitter — typing someone's phone number must not hand out their door
+    credential.
     """
     try:
         with transaction.atomic():
@@ -59,7 +84,7 @@ def register_attendee(
                 sent_at=timezone.now(),
             )
             queue_badge_email(invitation)
-            return invitation, True
+            return invitation, True, True
     except IntegrityError:
         # uniq_active_attendee_phone: this phone already holds an active badge of this
         # kind. Recover it and re-send the link to the address stored back then.
@@ -69,9 +94,13 @@ def register_attendee(
             .first()
         )
         if existing and existing.contact_email:
-            with transaction.atomic():
-                queue_badge_email(existing)
-        return existing, False
+            # Throttled repeats still count as "emailed": a link reached that address
+            # within the window, so ATTEND-DUP's guidance (check your email) holds.
+            if not _recently_emailed(existing.contact_email):
+                with transaction.atomic():
+                    queue_badge_email(existing)
+            return existing, False, True
+        return existing, False, False
 
 
 def check_in(token: str, actor) -> tuple[str, Invitation | None]:

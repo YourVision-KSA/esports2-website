@@ -177,9 +177,12 @@ seats, the rest = player2 seats), so lone players land in different quarters/hal
 | checked_in_by | FK → staff user |
 
 **uniq_active_attendee_phone**: partial unique constraint on (kind, contact_phone) for
-kind ∈ {visitor, booth} and status ≠ revoked — two concurrent `/attend/` posts with the
-same phone cannot both create a row. The repeat submitter never sees the existing badge
-link; the stored email gets it again (no credential oracle via phone numbers).
+kind ∈ {visitor, booth}, status ≠ revoked **and contact_phone ≠ ''** — two concurrent
+`/attend/` posts with the same phone cannot both create a row. Empty phones are exempt
+(review 2026-12-09): staff may record walk-in visitors without one, and purge_pii blanks
+every contact_phone in a single UPDATE. The repeat submitter never sees the existing
+badge link; the stored email gets it again (at most once per 15 minutes — the resend
+throttle in services.py; no credential oracle via phone numbers).
 
 Status changes happen only in invitations/services.py (check_in, mark_sent, revoke,
 undo_checkin — each a conditional update + AuditLog row; register_attendee creates

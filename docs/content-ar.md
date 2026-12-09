@@ -321,6 +321,7 @@ Text is exactly what the site shows today; nothing was changed.
 | ATTEND-SAVE-LINK | هذا رابط بطاقة الدخول الخاصة بك — احفظه واطبع البطاقة أو أبرزها من جوالك عند البوابة: | DRAFT — needs owner review (/attend/ success: the badge link line) |
 | ATTEND-EMAILED | أرسلنا رابط البطاقة إلى بريدك الإلكتروني أيضًا. | DRAFT — needs owner review (/attend/ success: email note) |
 | ATTEND-DUP | هذا الرقم مسجّل من قبل — أعدنا إرسال رابط البطاقة إلى البريد الإلكتروني المسجّل لدينا. | DRAFT — needs owner review (/attend/: same phone registers again; the link itself is NOT re-shown on screen) |
+| ATTEND-DUP-NO-EMAIL | هذا الرقم مسجّل من قبل. إذا فقدت رابط بطاقتك فتواصل مع المنظمين. | DRAFT — needs owner review (/attend/: same phone again but the stored row has no email address — e.g. created by staff) |
 | ATTEND-WHATSAPP | أرسل الرابط عبر واتساب | DRAFT — needs owner review (/attend/ success: WhatsApp self-share button — the phone channel until an SMS provider is decided, DEC-18) |
 | ATTEND-CLOSED | تسجيل الحضور مغلق حاليًا | DRAFT — needs owner review (/attend/ outside registration/event phases) |
 | EMAIL-ATTEND-SUBJECT | بطاقة الدخول — {site_name} | DRAFT — needs owner review (attendance confirmation email subject) |
