@@ -174,6 +174,12 @@ REG_PHONE_ATTEMPTS_PER_DAY = env.int("REG_PHONE_ATTEMPTS_PER_DAY", default=5)
 # rarely needs more; above it counts are dropped (204 → 429), never an error page.
 BEACON_PER_NETWORK_10MIN = env.int("BEACON_PER_NETWORK_10MIN", default=60)
 
+# Attendance registration (/attend/, invitations/abuse.py): POSTs per client network per
+# 10 minutes, kept in process memory like the beacon's. Generous — visitors registering
+# from the venue Wi-Fi share one NAT; above it the POST gets 429 with the Arabic
+# rate-limit message (review 2026-12-09).
+ATTEND_PER_NETWORK_10MIN = env.int("ATTEND_PER_NETWORK_10MIN", default=120)
+
 # Cloudflare Turnstile. When disabled (local dev), the server treats the
 # challenge as passed. In production it MUST be enabled (production.py refuses to start
 # otherwise). Used by the vote AND the registration form.

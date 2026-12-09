@@ -307,6 +307,26 @@ Text is exactly what the site shows today; nothing was changed.
 | BADGE-GUEST | ضيف | DRAFT — needs owner review (badge kind label: VIP guest) |
 | BADGE-PRINT | اطبع البطاقة | DRAFT — needs owner review (print button on the badge page) |
 | BADGE-HINT | أبرز رمز QR عند بوابة الدخول | DRAFT — needs owner review (line under the badge QR) |
+| BADGE-VISITOR | زائر | DRAFT — needs owner review (attendance badges 2026-12-09: badge kind label, self-registered visitor) |
+| BADGE-BOOTH | عارض | DRAFT — needs owner review (attendance badges: badge kind label, booth exhibitor — owner said «مشارك بوث»; pick the final word) |
+| ATTEND-TITLE | تسجيل حضور الفعالية | DRAFT — needs owner review (attendance badges: /attend/ page and nav title) |
+| ATTEND-INTRO | سجّل كزائر أو عارض واحصل على بطاقة دخول برمز QR تُبرزها عند البوابة. | DRAFT — needs owner review (/attend/ intro line) |
+| ATTEND-KIND-LABEL | نوع التسجيل | DRAFT — needs owner review (/attend/ kind radio label) |
+| ATTEND-KIND-VISITOR | زائر | DRAFT — needs owner review (/attend/ kind choice) |
+| ATTEND-KIND-BOOTH | عارض (بوث) | DRAFT — needs owner review (/attend/ kind choice) |
+| ATTEND-FIELD-ORG | اسم الجهة أو البوث | DRAFT — needs owner review (/attend/ org field, required for booth exhibitors) |
+| ATTEND-FIELD-EMAIL | البريد الإلكتروني (نرسل إليه رابط بطاقة الدخول) | DRAFT — needs owner review (/attend/ email field, required) |
+| ATTEND-ERR-ORG | أدخل اسم الجهة أو البوث | DRAFT — needs owner review (/attend/ error: booth chosen without an org name) |
+| ATTEND-OK | تم تسجيلك! | DRAFT — needs owner review (/attend/ success heading) |
+| ATTEND-SAVE-LINK | هذا رابط بطاقة الدخول الخاصة بك — احفظه واطبع البطاقة أو أبرزها من جوالك عند البوابة: | DRAFT — needs owner review (/attend/ success: the badge link line) |
+| ATTEND-EMAILED | أرسلنا رابط البطاقة إلى بريدك الإلكتروني أيضًا. | DRAFT — needs owner review (/attend/ success: email note) |
+| ATTEND-DUP | هذا الرقم مسجّل من قبل — أعدنا إرسال رابط البطاقة إلى البريد الإلكتروني المسجّل لدينا. | DRAFT — needs owner review (/attend/: same phone registers again; the link itself is NOT re-shown on screen) |
+| ATTEND-DUP-NO-EMAIL | هذا الرقم مسجّل من قبل. إذا فقدت رابط بطاقتك فتواصل مع المنظمين. | DRAFT — needs owner review (/attend/: same phone again but the stored row has no email address — e.g. created by staff) |
+| ATTEND-WHATSAPP | أرسل الرابط عبر واتساب | DRAFT — needs owner review (/attend/ success: WhatsApp self-share button — the phone channel until an SMS provider is decided, DEC-18) |
+| ATTEND-CLOSED | تسجيل الحضور مغلق حاليًا | DRAFT — needs owner review (/attend/ outside registration/event phases) |
+| EMAIL-ATTEND-SUBJECT | بطاقة الدخول — {site_name} | DRAFT — needs owner review (attendance confirmation email subject) |
+| EMAIL-ATTEND-BODY | أهلًا {name}، تم تسجيلك ({kind}) في الفعالية. هذا رابط بطاقة الدخول الخاصة بك، اطبعها أو أبرزها من جوالك عند البوابة: {badge_url} | DRAFT — needs owner review (attendance confirmation email body) |
+| INVITE-KIND | vip: ضيف · visitor: زائر · booth: عارض | DRAFT — needs owner review (door-staff kind label on the check-in card and search list) |
 | STAFF-SCAN-ERROR | تعذّر تشغيل الكاميرا — استخدم إدخال الرمز أو البحث بالاسم | DRAFT — needs owner review (camera denied/unavailable) |
 | STAFF-OR | أو | DRAFT — divider between scanner and manual entry |
 | INVITE-STATUS | created: لم تُرسل · sent: مرسلة · checked_in: تم الحضور · revoked: ملغاة | DRAFT — needs owner review (door-staff status chips) · wording edited 2026-12-07 |

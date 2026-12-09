@@ -57,7 +57,9 @@ class RegistrationForm(forms.Form):
             attrs={"type": "tel", "inputmode": "tel", "dir": "ltr", "autocomplete": "tel"}
         ),
     )
-    email = forms.EmailField(required=False, label=CONTENT["REG_FIELD_EMAIL"])
+    # max_length matches the 254-char DB column, so an oversized address is a form
+    # error, not a DataError 500 (review 2026-12-09).
+    email = forms.EmailField(required=False, max_length=254, label=CONTENT["REG_FIELD_EMAIL"])
     game_player_id = forms.CharField(max_length=80)  # label set per game in the view
     consent = forms.BooleanField(label=CONTENT["REG_CONSENT"])
 

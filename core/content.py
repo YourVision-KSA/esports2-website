@@ -242,6 +242,37 @@ CONTENT = {
     "BADGE_GUEST": "ضيف",
     "BADGE_PRINT": "اطبع البطاقة",
     "BADGE_HINT": "أبرز رمز QR عند بوابة الدخول",
+    # Attendance badges — visitors + booth exhibitors (all DRAFT, 2026-12-09) ----
+    "BADGE_VISITOR": "زائر",
+    "BADGE_BOOTH": "عارض",
+    "ATTEND_TITLE": "تسجيل حضور الفعالية",
+    "ATTEND_INTRO": "سجّل كزائر أو عارض واحصل على بطاقة دخول برمز QR تُبرزها عند البوابة.",
+    "ATTEND_KIND_LABEL": "نوع التسجيل",
+    "ATTEND_KIND_VISITOR": "زائر",
+    "ATTEND_KIND_BOOTH": "عارض (بوث)",
+    "ATTEND_FIELD_ORG": "اسم الجهة أو البوث",
+    "ATTEND_FIELD_EMAIL": "البريد الإلكتروني (نرسل إليه رابط بطاقة الدخول)",
+    "ATTEND_ERR_ORG": "أدخل اسم الجهة أو البوث",
+    "ATTEND_OK": "تم تسجيلك!",
+    "ATTEND_SAVE_LINK": (
+        "هذا رابط بطاقة الدخول الخاصة بك — احفظه واطبع البطاقة أو أبرزها من جوالك عند البوابة:"
+    ),
+    "ATTEND_EMAILED": "أرسلنا رابط البطاقة إلى بريدك الإلكتروني أيضًا.",
+    "ATTEND_DUP": "هذا الرقم مسجّل من قبل — أعدنا إرسال رابط البطاقة إلى البريد الإلكتروني المسجّل لدينا.",
+    "ATTEND_DUP_NO_EMAIL": "هذا الرقم مسجّل من قبل. إذا فقدت رابط بطاقتك فتواصل مع المنظمين.",
+    "ATTEND_WHATSAPP": "أرسل الرابط عبر واتساب",
+    "ATTEND_CLOSED": "تسجيل الحضور مغلق حاليًا",
+    "EMAIL_ATTEND_SUBJECT": "بطاقة الدخول — {site_name}",
+    "EMAIL_ATTEND_BODY": (
+        "أهلًا {name}، تم تسجيلك ({kind}) في الفعالية. هذا رابط بطاقة الدخول الخاصة بك، "
+        "اطبعها أو أبرزها من جوالك عند البوابة: {badge_url}"
+    ),
+    # kind labels for door staff + the badge card (model choices stay English for admin)
+    "INVITE_KIND": {
+        "vip": "ضيف",
+        "visitor": "زائر",
+        "booth": "عارض",
+    },
     # invitation status labels for door staff (model choices are English for admin)
     "INVITE_STATUS": {
         "created": "لم تُرسل",

@@ -50,7 +50,9 @@ browser token.
 ## 3. Scope (owner's decisions, 2026-10)
 
 BUILD: public voting · registration with seat cap · waitlist · live bracket · result entry ·
-VIP invitations with QR check-in · VIP confirmation/reminder emails · content pages.
+VIP invitations with QR check-in · VIP confirmation/reminder emails · content pages ·
+attendance badges (owner request 2026-12-09): visitors and booth exhibitors self-register
+at /attend/ for a QR entry badge, confirmed by email (SMS pending DEC-18).
 
 NOT BUILT: content admin/CMS (content edited in code) · player notifications beyond the
 registration-confirmation page and manage link · payments · player accounts · English version
@@ -92,7 +94,8 @@ assumption).
 ## 6. Personal data (PDPL)
 
 - Collected: player full name, Saudi phone, per-game player ID(s), optional email; VIP name +
-  contact; voter signal hashes (HMAC of IP/UA — never raw). **No national/iqama ID** (A6).
+  contact; attendance registrants (visitor/booth, 2026-12-09): name, Saudi phone, email,
+  org/booth name; voter signal hashes (HMAC of IP/UA — never raw). **No national/iqama ID** (A6).
 - Exact registration fields: DEC-08. Under-18 policy and guardian consent: DEC-09.
 - Controller (Your Vision vs. university): UNKNOWN — being confirmed. Privacy notice +
   retention period (suggest 30–90 days post-event) must be live before registration opens.
