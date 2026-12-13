@@ -35,10 +35,18 @@ def invite(request, token):
     ).first()
     if invitation is None:
         raise Http404  # unknown and revoked look identical (docs/routes.md)
+    from core.content import CONTENT
+
     return render(
         request,
         "invitations/invite.html",
-        {"invitation": invitation, "qr_svg": qr.qr_svg(invitation.invite_url())},
+        {
+            "invitation": invitation,
+            # Visitors and booth exhibitors get an entry pass worded for their kind, not
+            # the VIP invitation (review 2026-12-13).
+            "kind_label": CONTENT["INVITE_KIND"][invitation.kind],
+            "qr_svg": qr.qr_svg(invitation.invite_url()),
+        },
     )
 
 
@@ -90,21 +98,24 @@ def attend(request):
     """Self-service attendance registration (attendance-badges spec 2026-12-09):
     visitors and booth exhibitors register and get a printable QR badge.
 
-    POST protections, cheapest first (review 2026-12-09; lighter than tournament
-    registration on purpose — there is no seat race here):
+    POST protections, in order (reviews 2026-12-09 and 2026-12-13; lighter than
+    tournament registration on purpose — there is no seat race here):
 
     1. privacy notice complete before any personal data is collected
        (audit 2026-11-13, finding 4)
-    2. per-network flood ceiling (invitations/abuse.py) → 429, nothing else evaluated
-    3. form valid
-    4. Turnstile, verified server-side (fail OR outage → reject, visitor retries;
+    2. form valid
+    3. Turnstile, verified server-side (fail OR outage → reject, visitor retries;
        nothing is ever held)
-    5. services.register_attendee: the DB constraint caps rows per phone, and repeat
-       emails are throttled per address (RESEND_WINDOW)
+    4. per-network ceiling (invitations/abuse.py) → 429. Counted only for POSTs that
+       passed Turnstile, so junk posts cannot use up the budget a whole venue NAT
+       shares; unverified floods are Turnstile's and the Cloudflare rule's job.
+    5. services.register_attendee: the DB constraint caps rows per phone; per address,
+       active badges are capped (ATTEND_PER_EMAIL) and badge emails throttled
+       (RESEND_WINDOW, ATTEND_EMAILS_PER_ADDRESS)
 
     The success page shows the badge link ONCE, on creation, to the person who just
-    typed their own data. A repeat registration only re-sends the email to the stored
-    address.
+    typed their own data. A repeat registration shows one neutral message whether or
+    not a re-send happened, and only ever emails the stored address.
     """
     from . import abuse
     from .forms import AttendanceForm
@@ -117,10 +128,6 @@ def attend(request):
     if request.method != "POST":
         return _attend_form_page(request, AttendanceForm())
 
-    if not abuse.attend_allowed(request):
-        form = AttendanceForm(request.POST)
-        return _attend_form_page(request, form, status=429, error_key="REG_RATE_LIMITED")
-
     form = AttendanceForm(request.POST)
     if not form.is_valid():
         return _attend_form_page(request, form)
@@ -129,13 +136,19 @@ def attend(request):
     if passed is not True:  # False = failed, None = Turnstile unreachable: both rejected
         return _attend_form_page(request, form, status=400, error_key="ERR_RETRY")
 
-    invitation, created, emailed = services.register_attendee(
-        kind=form.cleaned_data["kind"],
-        full_name=form.cleaned_data["full_name"],
-        phone=form.cleaned_data["phone"],
-        email=form.cleaned_data["email"],
-        organization=form.cleaned_data["organization"],
-    )
+    if not abuse.attend_allowed(request):
+        return _attend_form_page(request, form, status=429, error_key="REG_RATE_LIMITED")
+
+    try:
+        invitation, created, emailed = services.register_attendee(
+            kind=form.cleaned_data["kind"],
+            full_name=form.cleaned_data["full_name"],
+            phone=form.cleaned_data["phone"],
+            email=form.cleaned_data["email"],
+            organization=form.cleaned_data["organization"],
+        )
+    except services.EmailLimitReached:
+        return _attend_form_page(request, form, status=429, error_key="ATTEND_EMAIL_LIMIT")
     badge_url = invitation.badge_url() if created else ""
     return render(
         request,

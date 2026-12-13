@@ -7,7 +7,8 @@
   <p class="lead">{{ content.ATTEND_INTRO }}</p>
 
   {% if error_key == "ERR_RETRY" %}<p class="error">{{ content.ERR_RETRY }}</p>
-  {% elif error_key == "REG_RATE_LIMITED" %}<p class="error">{{ content.REG_RATE_LIMITED }}</p>{% endif %}
+  {% elif error_key == "REG_RATE_LIMITED" %}<p class="error">{{ content.REG_RATE_LIMITED }}</p>
+  {% elif error_key == "ATTEND_EMAIL_LIMIT" %}<p class="error">{{ content.ATTEND_EMAIL_LIMIT }}</p>{% endif %}
 
   <form method="post" class="panel">
     {% csrf_token %}

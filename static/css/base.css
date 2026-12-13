@@ -765,6 +765,71 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
 }
 
 /* VIP invitation QR (inline SVG from invitations/views.py) */
+/* Invitation / entry-pass page (/invite/<token>/), one card per kind (review 2026-12-13).
+   VIP keeps its gold invitation; visitor = magenta, booth = silver — the same kinds the
+   printed badge colours, adapted to the dark page (the badge's ink-black booth accent
+   would vanish here). */
+.pass {
+  --pass-accent: var(--gold);
+  --pass-accent-deep: var(--gold-deep);
+  --pass-accent-rgb: var(--gold-rgb);
+  position: relative;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  border: 1px solid var(--pass-accent-deep);
+  box-shadow: 0 0 60px -22px rgb(var(--pass-accent-rgb) / 0.40);
+}
+.pass--visitor {
+  --pass-accent: var(--accent-2-text);
+  --pass-accent-deep: var(--accent-2);
+  --pass-accent-rgb: var(--accent-2-rgb);
+}
+.pass--booth {
+  --pass-accent: var(--silver);
+  --pass-accent-deep: var(--line-strong);
+  --pass-accent-rgb: 180 191 204;
+}
+.pass-corner { position: absolute; width: 18px; height: 18px; }
+.pass-corner--start {
+  top: 8px;
+  inset-inline-start: 8px;
+  border-block-start: 2px solid var(--pass-accent);
+  border-inline-start: 2px solid var(--pass-accent);
+}
+.pass-corner--end {
+  bottom: 8px;
+  inset-inline-end: 8px;
+  border-block-end: 2px solid var(--pass-accent);
+  border-inline-end: 2px solid var(--pass-accent);
+}
+.pass-tag { font-size: 11px; letter-spacing: 0.3em; color: var(--pass-accent); }
+.pass-title { font-size: 23px; color: var(--pass-accent); line-height: 1.4; }
+.pass-kind {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--pass-accent);
+  padding: 3px 14px;
+  border-radius: 999px;
+}
+.pass-body { font-size: 14px; color: var(--body); max-width: 40ch; }
+.pass-person {
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pass-name { font-family: var(--display); font-weight: 700; font-size: 20px; color: #FFFFFF; }
+.pass-org { font-size: 13px; color: var(--muted); }
+.pass-qr-box { background: #FFFFFF; padding: 12px; }
+.pass-scan { font-size: 10px; letter-spacing: 0.15em; color: var(--muted); }
 .invite-qr { width: 170px; height: 170px; }
 .invite-qr svg { display: block; width: 100%; height: 100%; }
 

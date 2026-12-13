@@ -117,9 +117,12 @@ def test_attend_duplicate_phone_resends_email_only(client, phase_registration):
     assert emails[1].to_email == "visitor@example.com"  # never the attacker's typed one
 
 
-def test_attend_duplicate_without_stored_email_says_contact_organizers(client, phase_registration):
-    """A staff-created row may have a phone but no email; the page must not claim an
-    email was re-sent then (review 2026-12-09)."""
+def test_attend_duplicate_without_stored_email_gives_the_same_neutral_message(
+    client, phase_registration
+):
+    """A staff-created row may have a phone but no email. Nothing is sent, and the
+    page shows the same neutral ATTEND-DUP as when a re-send happened, so a repeat
+    does not reveal whether the stored row has an address (review 2026-12-13)."""
     Invitation.objects.create(
         kind=Invitation.Kind.VISITOR,
         guest_name="زائر مكتبي",
@@ -130,7 +133,7 @@ def test_attend_duplicate_without_stored_email_says_contact_organizers(client, p
     assert response.status_code == 200
     assert Invitation.objects.count() == 1
     assert not OutboxEmail.objects.exists()
-    assert CONTENT["ATTEND_DUP_NO_EMAIL"] in response.content.decode()
+    assert CONTENT["ATTEND_DUP"] in response.content.decode()
 
 
 def test_attend_same_phone_can_hold_visitor_and_booth_badges(client, phase_registration):
@@ -157,6 +160,76 @@ def test_attend_duplicate_phone_race(phase_registration):
     assert [exc for _, exc in results] == [None, None]
     assert Invitation.objects.count() == 1
     assert sum(1 for (_, created, _emailed), _exc in results if created) == 1
+
+
+@pytest.mark.concurrency
+@pytest.mark.django_db(transaction=True)
+@override_settings(ATTEND_PER_EMAIL=2)
+def test_attend_email_cap_race(phase_registration):
+    """Parallel registrations with one address and different phones never push the
+    address past ATTEND_PER_EMAIL: the advisory lock serialises the count."""
+
+    def submit(n):
+        def run():
+            return services.register_attendee(
+                kind=Invitation.Kind.VISITOR,
+                full_name="زائر",
+                phone=f"+96651234567{n}",
+                email="shared@example.com",
+            )
+
+        return run
+
+    results = run_concurrently(*(submit(n) for n in range(5)))
+    assert Invitation.objects.count() == 2
+    refused = [exc for _, exc in results if exc is not None]
+    assert len(refused) == 3
+    assert all(isinstance(exc, services.EmailLimitReached) for exc in refused)
+
+
+# ---------------------------------------------------------------------------------
+# Per-address limits: no inbox bombing with new phone numbers (review 2026-12-13)
+# ---------------------------------------------------------------------------------
+
+
+@override_settings(ATTEND_EMAILS_PER_ADDRESS=2)
+def test_attend_new_phones_cannot_bomb_one_inbox(client, phase_registration):
+    """Typing a victim's address with a new phone each time creates badges, but the
+    address gets at most ATTEND_EMAILS_PER_ADDRESS badge emails per window. The
+    registrant still sees their own link; the page claims an email only when one
+    was queued."""
+    for n in range(4):
+        response = _post(client, phone=f"051234567{n}", email="Victim@Example.com")
+        assert response.status_code == 200
+        invitation = Invitation.objects.order_by("-pk").first()
+        body = response.content.decode()
+        assert invitation.badge_url() in body  # the person who registered keeps the link
+        assert (CONTENT["ATTEND_EMAILED"] in body) == (n < 2)
+
+    assert Invitation.objects.count() == 4
+    assert OutboxEmail.objects.count() == 2  # case-insensitive: one inbox, one budget
+
+    # A new window gives the address a new budget.
+    OutboxEmail.objects.update(created_at=timezone.now() - timedelta(minutes=16))
+    _post(client, phone="0512345679", email="victim@example.com")
+    assert OutboxEmail.objects.count() == 3
+
+
+@override_settings(ATTEND_PER_EMAIL=2)
+def test_attend_active_badges_per_address_are_capped(client, phase_registration):
+    assert _post(client, phone="0512345670").status_code == 200
+    assert _post(client, phone="0512345671").status_code == 200
+    response = _post(client, phone="0512345672")
+    assert response.status_code == 429
+    assert CONTENT["ATTEND_EMAIL_LIMIT"] in response.content.decode()
+    assert Invitation.objects.count() == 2
+
+    # Revoked badges and staff-made VIP invitations do not count against the cap.
+    Invitation.objects.filter(contact_phone="+966512345670").update(
+        status=Invitation.Status.REVOKED
+    )
+    Invitation.objects.create(guest_name="ضيف", contact_email="visitor@example.com")
+    assert _post(client, phone="0512345672").status_code == 200
 
 
 # ---------------------------------------------------------------------------------
@@ -269,13 +342,64 @@ def test_visitor_checkin_at_door(db):
 @override_settings(ATTEND_PER_NETWORK_10MIN=1)
 def test_attend_network_flood_limited(client, phase_registration):
     """App-side ceiling (invitations/abuse.py): holds even without the Cloudflare rule.
-    The limit counts POSTs per network, cheapest check first — the refused POST does
-    no form/Turnstile/DB work."""
+    Over the limit, a verified POST gets 429 and creates nothing."""
     assert _post(client).status_code == 200
     response = _post(client, phone="0512345679")
     assert response.status_code == 429
     assert CONTENT["REG_RATE_LIMITED"] in response.content.decode()
     assert Invitation.objects.count() == 1  # the refused POST created nothing
+
+
+@override_settings(ATTEND_PER_NETWORK_10MIN=1)
+def test_attend_junk_posts_do_not_use_up_the_network_budget(
+    client, phase_registration, monkeypatch
+):
+    """Visitors at the venue share one NAT. Invalid forms and failed Turnstile posts
+    must not count, or one person could lock everybody out with junk (review
+    2026-12-13)."""
+    for _ in range(5):
+        assert _post(client, phone="").status_code == 200  # invalid form
+    with monkeypatch.context() as patched:
+        patched.setattr("core.turnstile.verify", lambda token, ip="": False)
+        for _ in range(5):
+            assert _post(client).status_code == 400  # failed challenge
+
+    assert _post(client).status_code == 200  # the real visitor still gets through
+    assert Invitation.objects.count() == 1
+
+
+# ---------------------------------------------------------------------------------
+# The page the QR and email link open: worded per kind (review 2026-12-13)
+# ---------------------------------------------------------------------------------
+
+
+def test_attendee_invite_page_is_an_entry_pass_not_a_vip_invitation(client, db):
+    visitor = _attendee()
+    booth = _attendee(kind=Invitation.Kind.BOOTH, phone="+966512345679", organization="شركة الرؤية")
+
+    for invitation, label in ((visitor, "زائر"), (booth, CONTENT["INVITE_KIND"]["booth"])):
+        body = client.get(f"/invite/{invitation.token}/").content.decode()
+        assert "VIP INVITATION" not in body
+        assert CONTENT["INVITE_TITLE"] not in body
+        assert CONTENT["INVITE_BODY"] not in body
+        assert "ENTRY PASS" in body and f"pass--{invitation.kind}" in body
+        assert label in body
+
+
+def test_vip_invite_page_is_unchanged(client, db):
+    vip = Invitation.objects.create(guest_name="ضيف مهم", status=Invitation.Status.SENT)
+    body = client.get(f"/invite/{vip.token}/").content.decode()
+    assert "VIP INVITATION" in body and "pass--vip" in body
+    assert CONTENT["INVITE_TITLE"] in body
+    assert "ENTRY PASS" not in body
+
+
+def test_attend_success_page_shows_no_template_comments(client, phase_registration):
+    """A multi-line {# #} is not a Django comment: it leaked a developer note onto the
+    public success page (review 2026-12-13)."""
+    body = _post(client).content.decode()
+    assert "{#" not in body and "#}" not in body
+    assert "DEC-18" not in body
 
 
 def test_attend_overlong_email_is_a_form_error_not_a_500(client, phase_registration):

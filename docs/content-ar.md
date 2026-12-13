@@ -320,8 +320,8 @@ Text is exactly what the site shows today; nothing was changed.
 | ATTEND-OK | تم تسجيلك! | DRAFT — needs owner review (/attend/ success heading) |
 | ATTEND-SAVE-LINK | هذا رابط بطاقة الدخول الخاصة بك — احفظه واطبع البطاقة أو أبرزها من جوالك عند البوابة: | DRAFT — needs owner review (/attend/ success: the badge link line) |
 | ATTEND-EMAILED | أرسلنا رابط البطاقة إلى بريدك الإلكتروني أيضًا. | DRAFT — needs owner review (/attend/ success: email note) |
-| ATTEND-DUP | هذا الرقم مسجّل من قبل — أعدنا إرسال رابط البطاقة إلى البريد الإلكتروني المسجّل لدينا. | DRAFT — needs owner review (/attend/: same phone registers again; the link itself is NOT re-shown on screen) |
-| ATTEND-DUP-NO-EMAIL | هذا الرقم مسجّل من قبل. إذا فقدت رابط بطاقتك فتواصل مع المنظمين. | DRAFT — needs owner review (/attend/: same phone again but the stored row has no email address — e.g. created by staff) |
+| ATTEND-DUP | هذا الرقم مسجّل من قبل. إن كان لدينا بريد إلكتروني لهذا التسجيل فقد أعدنا إرسال رابط البطاقة إليه، وإن لم يصلك فتواصل مع المنظمين. | DRAFT — needs owner review (/attend/: same phone registers again. One neutral message whether or not an email was re-sent, so the page does not reveal whether the stored row has an address; the link itself is NOT re-shown on screen — review 2026-12-13) |
+| ATTEND-EMAIL-LIMIT | سُجّل عدد كبير من البطاقات بهذا البريد الإلكتروني. للتسجيل بعدد أكبر يُرجى التواصل مع المنظمين. | DRAFT — needs owner review (/attend/: one email address already holds ATTEND_PER_EMAIL active badges — review 2026-12-13) |
 | ATTEND-WHATSAPP | أرسل الرابط عبر واتساب | DRAFT — needs owner review (/attend/ success: WhatsApp self-share button — the phone channel until an SMS provider is decided, DEC-18) |
 | ATTEND-CLOSED | تسجيل الحضور مغلق حاليًا | DRAFT — needs owner review (/attend/ outside registration/event phases) |
 | EMAIL-ATTEND-SUBJECT | بطاقة الدخول — {site_name} | DRAFT — needs owner review (attendance confirmation email subject) |

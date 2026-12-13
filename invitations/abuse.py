@@ -10,9 +10,10 @@ per-process ceiling against floods is enough; the per-address email throttle liv
 invitations/services.py (RESEND_WINDOW) and the database's uniq_active_attendee_phone
 constraint caps rows per phone regardless of request volume.
 
-Every POST counts (checked before the form, cheapest first): refused POSTs are the
-flood we are stopping, and the default is far above what a shared campus NAT produces
-legitimately.
+Only POSTs that passed Turnstile count (review 2026-12-13). Visitors at the venue share
+one NAT, so a counter fed by every POST let one person lock everybody out for ten
+minutes with cheap junk requests. Unverified traffic is already stopped by Turnstile and
+the Cloudflare rule; this ceiling caps what costs a solved challenge each.
 """
 
 import time

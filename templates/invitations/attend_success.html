@@ -15,16 +15,18 @@
     </div>
     <div class="attend-actions">
       <a class="btn btn-primary" href="{{ badge_url }}">{{ content.BADGE_TITLE }}</a>
-      {# Phone channel until an SMS provider is decided (DEC-18): opens WhatsApp with the
-         link ready to send to yourself. rel=noopener: external site. #}
+      {% comment %}Phone channel until an SMS provider is decided (DEC-18): opens WhatsApp with the
+         link ready to send to yourself. rel=noopener: external site.{% endcomment %}
       <a class="btn btn-ghost" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ content.ATTEND_WHATSAPP }}</a>
     </div>
-    <div style="font-size: 12px; color: var(--muted);">{{ content.ATTEND_EMAILED }}</div>
+    {# Only when the email was really queued (per-address throttle, review 2026-12-13). #}
+    {% if emailed %}<div style="font-size: 12px; color: var(--muted);">{{ content.ATTEND_EMAILED }}</div>{% endif %}
     {% else %}
-    {# Repeat registration: the stored email got the link again — never shown on screen. #}
-    {# A staff-created row may have no email at all; don't claim one was sent then. #}
+    {% comment %}Repeat registration: the link is never shown on screen. One neutral
+       message whether or not a re-send happened, so the page does not reveal whether
+       the stored row has an email address (review 2026-12-13).{% endcomment %}
     <h1>{{ content.ATTEND_OK }}</h1>
-    <p>{% if emailed %}{{ content.ATTEND_DUP }}{% else %}{{ content.ATTEND_DUP_NO_EMAIL }}{% endif %}</p>
+    <p>{{ content.ATTEND_DUP }}</p>
     {% endif %}
   </div>
 </div>
