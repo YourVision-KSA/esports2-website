@@ -159,7 +159,8 @@ Order agreed — code work that did NOT wait on owner decisions:
       exhibitors self-register at `/attend/` and get a QR entry badge; door check-in reads
       it. The home hero links to the page while it is open. ATTEND-*/BADGE-*/EMAIL-ATTEND-*
       strings are DRAFT — need owner review. SMS confirmation: DEC-18.
-- [x] Dependabot 2026-12-14: merged Django 5.2.20 (#42) and setup-node 7.2.0 (#40).
+- [x] Dependabot 2026-12-14: merged Django 5.2.20 (#42), setup-node 7.2.0 (#40) and
+      django-otp 1.8.0 (#43).
 
 ## ⬜ Remaining — code (small, known)
 
