@@ -37,7 +37,7 @@
       </p>
       {% endif %}
       <p class="guest-name">{{ guest.guest_name }}</p>
-      {% if guest.organization %}<p class="guest-org">{{ guest.organization }}</p>{% endif %}
+      <p class="guest-org">{{ content.INVITE_KIND|lookup:guest.kind }}{% if guest.organization %} · {{ guest.organization }}{% endif %}</p>
       {% if result == "lookup" %}
       <p class="guest-verify">{{ content.STAFF_VERIFY_ID }}</p>
       <form method="post">
@@ -91,7 +91,7 @@
     <li>
       <div class="who">
         <span class="name">{{ g.guest_name }}</span>
-        {% if g.organization %}<span class="org">{{ g.organization }}</span>{% endif %}
+        <span class="org">{{ content.INVITE_KIND|lookup:g.kind }}{% if g.organization %} · {{ g.organization }}{% endif %}</span>
       </div>
       <span class="chip status-{{ g.status }}">{{ content.INVITE_STATUS|lookup:g.status }}</span>
       {% if g.status == "sent" %}

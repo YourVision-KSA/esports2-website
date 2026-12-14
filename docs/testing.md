@@ -77,6 +77,34 @@ Player badges ride the same door (entry badges 2026-11-24; `registration/tests/t
 | `test_badge_print_css_suppresses_browser_headers` | the print stylesheet authors `@page` margins, so browsers drop their default header/footer (the page URL — on the player badge that would be the manage link) |
 | `test_no_inline_event_handlers_in_templates` / `test_no_inline_script_blocks_in_templates` (`core/tests/test_no_inline_script.py`) | no template has an inline `on…=` handler or inline `<script>`: the production CSP has no `'unsafe-inline'`, so they never run (the badge print button was dead in production — review 2026-12-07); print buttons use `data-print`, wired in `static/js/main.js` |
 
+Attendance badges (visitors + booth exhibitors, 2026-12-09;
+`invitations/tests/test_attendance.py`):
+
+| Test | Assert |
+|---|---|
+| `test_attend_creates_sent_invitation_and_queues_email` | valid POST creates a SENT invitation of the chosen kind and queues the confirmation email containing the badge URL |
+| `test_attend_duplicate_phone_resends_email_only` | same kind+phone again → no new row, the STORED email gets the link again, and the response never contains the badge URL (no credential oracle) |
+| `test_attend_duplicate_phone_race` (concurrency) | 2 simultaneous posts with one phone → exactly one row (uniq_active_attendee_phone) |
+| `test_attend_booth_requires_org` | booth kind without an org name → form error ATTEND-ERR-ORG, nothing created |
+| `test_attend_phase_gated` | pre/vote/permits → closed page; POST → 403; archive → closed |
+| `test_attend_requires_privacy_notice` | unfilled privacy placeholders → closed page, no data collected |
+| `test_attend_turnstile_rejected` | failed/unreachable Turnstile → 400 ERR-RETRY, nothing created |
+| `test_visitor_booth_badge_labels` | the badge page shows the right Arabic kind label per kind and the booth badge carries the org name |
+| `test_visitor_checkin_at_door` | a self-registered badge QR checks in once at /staff/checkin/; second scan → "already" |
+| `test_vip_print_list_excludes_attendees` | /staff/print/vips/ lists kind=vip only |
+| `test_attend_network_flood_limited` | over ATTEND_PER_NETWORK_10MIN verified POSTs from one network → 429, nothing created (invitations/abuse.py) |
+| `test_attend_junk_posts_do_not_use_up_the_network_budget` | invalid forms and failed Turnstile posts do not count, so one person on the venue NAT cannot lock others out |
+| `test_attend_duplicate_without_stored_email_gives_the_same_neutral_message` | dup against a row with no stored email → nothing sent, the same neutral ATTEND-DUP (no "has an email" oracle) |
+| `test_attend_new_phones_cannot_bomb_one_inbox` | one address typed with new phones → badges created and shown on screen, but at most ATTEND_EMAILS_PER_ADDRESS emails per 15 min (case-insensitive) |
+| `test_attend_active_badges_per_address_are_capped` | over ATTEND_PER_EMAIL active self-registered badges on one address → 429 ATTEND-EMAIL-LIMIT; revoked and VIP rows do not count |
+| `test_attend_email_cap_race` (concurrency) | 5 parallel posts, one address, cap 2 → exactly 2 rows (advisory lock per address) |
+| `test_attendee_invite_page_is_an_entry_pass_not_a_vip_invitation` | /invite/<token>/ for visitor/booth shows ENTRY PASS and the kind label, never the VIP wording |
+| `test_vip_invite_page_is_unchanged` | VIP invitation page keeps its gold VIP card |
+| `test_attend_success_page_shows_no_template_comments` | no template comment text leaks onto the public success page |
+| `test_attend_overlong_email_is_a_form_error_not_a_500` | 254+-char valid-format email → Arabic form error, never a DataError |
+| `test_staff_can_record_multiple_visitors_without_phones` | empty phones are exempt from uniq_active_attendee_phone |
+| `test_purge_pii_scrubs_active_attendees` | purge_pii blanks all attendee phones in one UPDATE without tripping the constraint |
+
 ## Printed event-day fallback (print kit 2026-12-07)
 
 `core/tests/test_print_kit.py` — `/staff/print/bracket/`, `/staff/print/players/`,

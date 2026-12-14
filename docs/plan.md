@@ -105,6 +105,16 @@ earlier than needed). Dates shift with DEC-01; the **sequence and gates are fixe
   https://claude.ai/artifact/5ncEvLnswGaHoFvnfi67Vb. DEC-17 note: making the repo private
   on the free org plan disables the `main` ruleset and the production approval gate.
 
+- **2026-12-09** — Attendance badges built (owner request): visitors + booth exhibitors
+  self-register at `/attend/` (Turnstile + privacy gate + phase gate registration..event)
+  and get a game-styled QR entry badge (per-kind accent: player cyan, VIP gold, visitor
+  magenta, booth ink) printed from `/invite/<token>/badge/`; confirmation email with the
+  badge link via the outbox; repeat phone+kind re-sends the email only (DB partial unique
+  constraint, no credential oracle). Door check-in and admin reuse the Invitation
+  machinery via a new `kind` field. Phone-channel confirmation is WhatsApp self-share
+  until an SMS provider is decided (**DEC-18**, new). New ATTEND-*/BADGE-*/EMAIL-ATTEND-*
+  strings are DRAFT — owner review needed.
+
 ## Timeline
 
 | Week | Dates | Build focus | Milestone |
@@ -168,6 +178,7 @@ server-side phase gating · backups/PITR · the printed event-day fallback.
 | DEC-14 | Confirm no payments (A5) and no national ID (A6) | this week | ASSUMED YES |
 | DEC-16 | Phone-number verification for registration (SMS one-time code before a seat is confirmed). Needs an SMS provider + budget; SMS APIs are on the "deliberately not built" list (architecture.md). Until decided: Turnstile + app-side limits + staff removal/phone-release tools (operations.md → Registration abuse) — added after the 2026-11-13 audit | before G2 | OPEN |
 | DEC-17 | Repository visibility: the GitHub repo is PUBLIC and its history contains internal content (see the owner's private note from the 2026-11-13 audit) — make it private, or accept that history | ASAP | OPEN |
+| DEC-18 | SMS confirmation for attendance badges (/attend/): the owner asked for a message to the registrant's phone, but SMS APIs are on the "deliberately not built" list (architecture.md) and need a provider + budget (same blocker as DEC-16). Until decided: confirmation email + the badge link shown once on screen + a WhatsApp self-share button | before the event | OPEN |
 | DEC-15 | **New design from /design** — the design artifact that becomes the design reference (theme tokens, fonts, 3D scene subjects, effects → recorded in docs/frontend.md). `reference/prototype.html` is content reference only | before the base template in W1 | **DELIVERED 2026-10-20** — "Tournament Broadcast" direction, 7 artboards: https://claude.ai/artifact/SNEBV9cXyS8YCmeJJfEvqG (tokens recorded in docs/frontend.md); owner sign-off pending |
 
 When a DEC closes, record the answer here (edit the row, add the date) — this table is the

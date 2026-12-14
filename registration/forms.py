@@ -57,7 +57,9 @@ class RegistrationForm(forms.Form):
             attrs={"type": "tel", "inputmode": "tel", "dir": "ltr", "autocomplete": "tel"}
         ),
     )
-    email = forms.EmailField(required=False, label=CONTENT["REG_FIELD_EMAIL"])
+    # max_length matches the 254-char DB column, so an oversized address is a form
+    # error, not a DataError 500 (review 2026-12-09).
+    email = forms.EmailField(required=False, max_length=254, label=CONTENT["REG_FIELD_EMAIL"])
     game_player_id = forms.CharField(max_length=80)  # label set per game in the view
     consent = forms.BooleanField(label=CONTENT["REG_CONSENT"])
 
@@ -68,6 +70,8 @@ class RegistrationForm(forms.Form):
         self.fields["email"].error_messages["invalid"] = CONTENT["ERR_EMAIL_INVALID"]
         self.fields["consent"].error_messages["required"] = CONTENT["ERR_CONSENT_REQUIRED"]
         self.fields["consent"].label = _consent_label()
+        # A tick box reads as a sentence, not as "label: value" — no trailing colon.
+        self.fields["consent"].label_suffix = ""
         if game and game.player_id_label_ar:
             self.fields["game_player_id"].label = game.player_id_label_ar
         else:

@@ -431,6 +431,12 @@ input[type="text"], input[type="tel"], input[type="email"] {
 }
 input[type="tel"], input[type="email"] { direction: ltr; font-family: var(--num); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; }
+/* Consent tick box: the box sits beside its sentence (not on a line of its own under it);
+   the error message keeps the full width below. */
+form .field:has(> input[type="checkbox"]) { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: start; }
+form .field:has(> input[type="checkbox"]) > input { grid-column: 1; grid-row: 1; margin: 5px 0 0; }
+form .field:has(> input[type="checkbox"]) > label { grid-column: 2; grid-row: 1; }
+form .field:has(> input[type="checkbox"]) > .errorlist { grid-column: 1 / -1; }
 button[type="submit"] {
   width: 100%; background: var(--accent); color: var(--ink); border: 0; cursor: pointer;
   font-family: var(--display); font-weight: 700; font-size: 17px; padding: 15px 0;
@@ -765,6 +771,71 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
 }
 
 /* VIP invitation QR (inline SVG from invitations/views.py) */
+/* Invitation / entry-pass page (/invite/<token>/), one card per kind (review 2026-12-13).
+   VIP keeps its gold invitation; visitor = magenta, booth = silver — the same kinds the
+   printed badge colours, adapted to the dark page (the badge's ink-black booth accent
+   would vanish here). */
+.pass {
+  --pass-accent: var(--gold);
+  --pass-accent-deep: var(--gold-deep);
+  --pass-accent-rgb: var(--gold-rgb);
+  position: relative;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  border: 1px solid var(--pass-accent-deep);
+  box-shadow: 0 0 60px -22px rgb(var(--pass-accent-rgb) / 0.40);
+}
+.pass--visitor {
+  --pass-accent: var(--accent-2-text);
+  --pass-accent-deep: var(--accent-2);
+  --pass-accent-rgb: var(--accent-2-rgb);
+}
+.pass--booth {
+  --pass-accent: var(--silver);
+  --pass-accent-deep: var(--line-strong);
+  --pass-accent-rgb: 180 191 204;
+}
+.pass-corner { position: absolute; width: 18px; height: 18px; }
+.pass-corner--start {
+  top: 8px;
+  inset-inline-start: 8px;
+  border-block-start: 2px solid var(--pass-accent);
+  border-inline-start: 2px solid var(--pass-accent);
+}
+.pass-corner--end {
+  bottom: 8px;
+  inset-inline-end: 8px;
+  border-block-end: 2px solid var(--pass-accent);
+  border-inline-end: 2px solid var(--pass-accent);
+}
+.pass-tag { font-size: 11px; letter-spacing: 0.3em; color: var(--pass-accent); }
+.pass-title { font-size: 23px; color: var(--pass-accent); line-height: 1.4; }
+.pass-kind {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--pass-accent);
+  padding: 3px 14px;
+  border-radius: 999px;
+}
+.pass-body { font-size: 14px; color: var(--body); max-width: 40ch; }
+.pass-person {
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pass-name { font-family: var(--display); font-weight: 700; font-size: 20px; color: #FFFFFF; }
+.pass-org { font-size: 13px; color: var(--muted); }
+.pass-qr-box { background: #FFFFFF; padding: 12px; }
+.pass-scan { font-size: 10px; letter-spacing: 0.15em; color: var(--muted); }
 .invite-qr { width: 170px; height: 170px; }
 .invite-qr svg { display: block; width: 100%; height: 100%; }
 
@@ -779,18 +850,46 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
   padding: 40px 16px;
 }
 .badge-card {
+  /* Per-kind accent (attendance badges 2026-12-09). Default = player (brand cyan);
+     the badge--<kind> classes below override it. Triplet drives translucent fills. */
+  --badge-accent: var(--accent);
+  --badge-accent-rgb: var(--accent-rgb);
+  position: relative;
   width: 320px;
-  background: #fff;
+  background:
+    /* faint HUD grid — pure decoration; browsers may drop it in print, fine */
+    linear-gradient(rgb(var(--badge-accent-rgb) / 0.05) 1px, transparent 1px) 0 0 / 100% 24px,
+    linear-gradient(90deg, rgb(var(--badge-accent-rgb) / 0.05) 1px, transparent 1px) 0 0 / 24px 100%,
+    #fff;
   color: #0B1220;
   border-radius: 14px;
   border: 1px solid #D7DEE8;
-  border-top: 6px solid var(--accent);
+  border-top: 6px solid var(--badge-accent);
   padding: 26px 22px 22px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
+}
+.badge--guest, .badge--vip { --badge-accent: var(--gold); --badge-accent-rgb: var(--gold-rgb); }
+.badge--visitor { --badge-accent: var(--accent-2); --badge-accent-rgb: var(--accent-2-rgb); }
+/* Booth: the badge's own paper-ink colour — solid dark, instantly distinct on paper. */
+.badge--booth { --badge-accent: #0B1220; --badge-accent-rgb: 11 18 32; }
+/* HUD corner brackets: two 2px strokes per corner, drawn as background gradients. */
+.badge-frame {
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+  --bk: linear-gradient(var(--badge-accent), var(--badge-accent));
+  background:
+    var(--bk) top left    / 16px 2px, var(--bk) top left    / 2px 16px,
+    var(--bk) top right   / 16px 2px, var(--bk) top right   / 2px 16px,
+    var(--bk) bottom left / 16px 2px, var(--bk) bottom left / 2px 16px,
+    var(--bk) bottom right/ 16px 2px, var(--bk) bottom right/ 2px 16px;
+  background-repeat: no-repeat;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 .badge-brand { display: flex; flex-direction: column; gap: 2px; }
 .badge-event { font-family: var(--font-display, inherit); font-weight: 800; font-size: 17px; }
@@ -800,10 +899,24 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
   font-weight: 700;
   letter-spacing: 0.5px;
   color: #0B1220;
-  background: rgb(var(--accent-rgb) / 0.18);
-  border: 1px solid rgb(var(--accent-rgb) / 0.55);
+  background: rgb(var(--badge-accent-rgb) / 0.16);
+  border: 1px solid rgb(var(--badge-accent-rgb) / 0.6);
   border-radius: 999px;
   padding: 3px 14px;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+/* Skewed accent slashes flanking the kind chip — the site's slash motif (.tag .slash). */
+.badge-kind::before, .badge-kind::after {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  background: var(--badge-accent);
+  transform: skewX(-12deg) translateY(-2px);
+  margin-inline: 8px;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 /* The global h1 rule makes headings white (dark theme); the badge card is white paper, so its
    name needs its own dark colour — screen and print (rehearsal 2026-12-07). */
@@ -812,6 +925,13 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
 .badge-qr { width: 160px; height: 160px; margin-top: 8px; }
 .badge-qr svg { width: 100%; height: 100%; display: block; }
 .badge-hint { font-size: 11px; color: #5A6A80; margin: 4px 0 0; }
+/* ---- /attend/ — attendance registration (visitors + booth exhibitors) ---- */
+.field-kind > div { display: flex; gap: 22px; flex-wrap: wrap; }
+.field-kind > div div { display: flex; align-items: center; gap: 8px; }
+.field-kind input[type="radio"] { width: auto; accent-color: var(--accent); }
+.attend-done { display: flex; flex-direction: column; gap: 12px; }
+.attend-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
 @media print {
   /* Authored @page margins make browsers drop their default header/footer text —
      which includes the page URL: on the player badge that would print the manage

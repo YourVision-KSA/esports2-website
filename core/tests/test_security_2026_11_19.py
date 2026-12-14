@@ -73,6 +73,7 @@ def test_purge_pii_anonymizes_names_in_the_admin_history(client):
     response = client.post(
         "/staff/invitations/invitation/add/",
         {
+            "kind": "vip",  # the admin form preselects the default (attendance badges 2026-12-09)
             "guest_name": "VIP Secret Name",
             "organization": "Org",
             "contact_email": "",
