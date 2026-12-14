@@ -155,6 +155,11 @@ Order agreed — code work that did NOT wait on owner decisions:
       MATCH-BYE, REG-COPY-LINK, REG-LINK-COPIED) await owner review.
 - [x] Dependabot 2026-12-07: merged ruff 0.17.6 (#29) and sharp 0.35.6 (#30); vite 8 (#31),
       node 26 (#23), python 3.15 (#15) still held until after the event.
+- [x] **Attendance badges** (2026-12-09 → merged 2026-12-14, PR #39): visitors and booth
+      exhibitors self-register at `/attend/` and get a QR entry badge; door check-in reads
+      it. The home hero links to the page while it is open. ATTEND-*/BADGE-*/EMAIL-ATTEND-*
+      strings are DRAFT — need owner review. SMS confirmation: DEC-18.
+- [x] Dependabot 2026-12-14: merged Django 5.2.20 (#42) and setup-node 7.2.0 (#40).
 
 ## ⬜ Remaining — code (small, known)
 
@@ -185,6 +190,7 @@ Order agreed — code work that did NOT wait on owner decisions:
       «يوم الرياضات الإلكترونية» — ask which name the site uses (one-line change after)
 - [ ] Owner review of the new DRAFT strings LOGO-TITLE / LOGO-SUB (`docs/content-ar.md`)
 - [ ] Collect content: prize values (DEC-13), staff roster (DEC-11), VIP sender mailbox (DEC-12)
+- [ ] Collect the event's social media links — the footer icons still point to `#`
 - [ ] Fill the [placeholders] in the privacy notice (`/privacy/`) before registration opens
       (G2): data controller (Your Vision vs. university), contact email, hosting
       confirmation, retention days (DEC-08), under-18 policy (DEC-09), publish date.

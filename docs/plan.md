@@ -115,6 +115,18 @@ earlier than needed). Dates shift with DEC-01; the **sequence and gates are fixe
   until an SMS provider is decided (**DEC-18**, new). New ATTEND-*/BADGE-*/EMAIL-ATTEND-*
   strings are DRAFT — owner review needed.
 
+- **2026-12-14** — Attendance badges merged (PR #39) after a full check of `main` and the
+  branch: tests, lint, bundle budgets, and a real run on a local server (visitor
+  registration → QR badge → door lookup, confirm, repeat and invalid code). One gap fixed
+  before the merge: nothing on the site linked to `/attend/` — the home hero now shows a
+  button while attendance registration is open (`attend_open`, same phase + privacy gate
+  as the view). Also: styled badge print button, consent tick box beside its sentence.
+  **457/457 tests green.** Dependabot: Django 5.2.20 (#42) and setup-node 7.2.0 (#40)
+  merged; django-otp 1.8.0 (#43) waits for its rebase; vite 8, node 26 and python 3.15
+  stay held until after the event. Still not deployed — the gates remain blocked on
+  DEC-01/04/05 and on the 7 privacy-notice placeholders (`manage.py check_privacy`), which
+  keep both `/register/` and `/attend/` closed. The footer's social links are still `#`.
+
 ## Timeline
 
 | Week | Dates | Build focus | Milestone |
