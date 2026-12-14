@@ -308,7 +308,7 @@ Text is exactly what the site shows today; nothing was changed.
 | BADGE-PRINT | اطبع البطاقة | DRAFT — needs owner review (print button on the badge page) |
 | BADGE-HINT | أبرز رمز QR عند بوابة الدخول | DRAFT — needs owner review (line under the badge QR) |
 | BADGE-VISITOR | زائر | DRAFT — needs owner review (attendance badges 2026-12-09: badge kind label, self-registered visitor) |
-| BADGE-BOOTH | عارض | DRAFT — needs owner review (attendance badges: badge kind label, booth exhibitor — owner said «مشارك بوث»; pick the final word) |
+| BADGE-BOOTH | عارض | Approved by the owner 2026-12-14: «عارض», not «مشارك بوث» (attendance badges: badge kind label, booth exhibitor) |
 | ATTEND-TITLE | تسجيل حضور الفعالية | DRAFT — needs owner review (attendance badges: /attend/ page and nav title) |
 | ATTEND-INTRO | سجّل كزائر أو عارض واحصل على بطاقة دخول برمز QR تُبرزها عند البوابة. | DRAFT — needs owner review (/attend/ intro line) |
 | ATTEND-KIND-LABEL | نوع التسجيل | DRAFT — needs owner review (/attend/ kind radio label) |
