@@ -122,7 +122,7 @@ earlier than needed). Dates shift with DEC-01; the **sequence and gates are fixe
   button while attendance registration is open (`attend_open`, same phase + privacy gate
   as the view). Also: styled badge print button, consent tick box beside its sentence.
   **457/457 tests green.** Dependabot: Django 5.2.20 (#42), setup-node 7.2.0 (#40) and
-  django-otp 1.8.0 (#43, 2FA tests green) merged; vite 8, node 26 and python 3.15
+  django-otp 1.8.1 (#43, 2FA tests green) merged; vite 8, node 26 and python 3.15
   stay held until after the event. Still not deployed — the gates remain blocked on
   DEC-01/04/05 and on the 7 privacy-notice placeholders (`manage.py check_privacy`), which
   keep both `/register/` and `/attend/` closed. The footer's social links are still `#`.
