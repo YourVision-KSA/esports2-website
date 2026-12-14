@@ -70,6 +70,8 @@ class RegistrationForm(forms.Form):
         self.fields["email"].error_messages["invalid"] = CONTENT["ERR_EMAIL_INVALID"]
         self.fields["consent"].error_messages["required"] = CONTENT["ERR_CONSENT_REQUIRED"]
         self.fields["consent"].label = _consent_label()
+        # A tick box reads as a sentence, not as "label: value" — no trailing colon.
+        self.fields["consent"].label_suffix = ""
         if game and game.player_id_label_ar:
             self.fields["game_player_id"].label = game.player_id_label_ar
         else:

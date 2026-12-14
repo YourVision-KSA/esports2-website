@@ -431,6 +431,12 @@ input[type="text"], input[type="tel"], input[type="email"] {
 }
 input[type="tel"], input[type="email"] { direction: ltr; font-family: var(--num); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; }
+/* Consent tick box: the box sits beside its sentence (not on a line of its own under it);
+   the error message keeps the full width below. */
+form .field:has(> input[type="checkbox"]) { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: start; }
+form .field:has(> input[type="checkbox"]) > input { grid-column: 1; grid-row: 1; margin: 5px 0 0; }
+form .field:has(> input[type="checkbox"]) > label { grid-column: 2; grid-row: 1; }
+form .field:has(> input[type="checkbox"]) > .errorlist { grid-column: 1 / -1; }
 button[type="submit"] {
   width: 100%; background: var(--accent); color: var(--ink); border: 0; cursor: pointer;
   font-family: var(--display); font-weight: 700; font-size: 17px; padding: 15px 0;

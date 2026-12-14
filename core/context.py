@@ -16,5 +16,9 @@ def site_context(request):
         # REGISTRATION phase AND a complete privacy notice. Templates use this — not
         # `phase` — to decide whether to show links into /register/.
         "registration_open": phase == Phase.REGISTRATION and privacy.notice_complete(),
+        # Same gate as the attendance view (invitations/views.attend): REGISTRATION or
+        # EVENT phase AND a complete privacy notice. The home page shows its link to
+        # /attend/ only then, so the link never leads to the "closed" page.
+        "attend_open": phase in (Phase.REGISTRATION, Phase.EVENT) and privacy.notice_complete(),
         "site_config": config,
     }

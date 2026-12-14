@@ -52,6 +52,9 @@
           <a class="btn btn-primary" href="#join">{{ content.HERO_BTN_REGISTER }}</a>
           {% endif %}
           <a class="btn btn-ghost" href="#schedule">{{ content.HERO_BTN_SCHEDULE }}</a>
+          {# Visitors and booth exhibitors: the way into /attend/ (attendance badges #}
+          {# 2026-12-09). A plain link, so the cached home page still has no forms. #}
+          {% if attend_open %}<a class="btn btn-secondary" href="/attend/">{{ content.ATTEND_TITLE }}</a>{% endif %}
         </div>
 
         <div class="countdown"{% if site_config.event_start_date %} data-countdown="{{ site_config.event_start_date|date:'c' }}"{% endif %}>

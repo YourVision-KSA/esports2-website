@@ -443,3 +443,28 @@ def test_vip_print_list_excludes_attendees(client, db):
     body = client.get("/staff/print/vips/").content.decode()
     assert "VIP-GUEST" in body
     assert "SELF-REGISTERED" not in body
+
+
+# ---------------------------------------------------------------- home page entry point
+
+
+@pytest.mark.parametrize("phase", [Phase.REGISTRATION, Phase.EVENT])
+def test_home_links_to_attend_while_it_is_open(client, phase):
+    """Without a link on the home page nobody could find /attend/ (check 2026-12-14)."""
+    set_phase(phase)
+    response = client.get("/")
+    assert 'href="/attend/"' in response.content.decode()
+    assert "Set-Cookie" not in response.headers  # the cached page keeps no visitor state
+
+
+@pytest.mark.parametrize("phase", [Phase.PRE, Phase.VOTE, Phase.PERMITS, Phase.ARCHIVE])
+def test_home_hides_the_attend_link_outside_its_window(client, phase):
+    set_phase(phase)
+    assert 'href="/attend/"' not in client.get("/").content.decode()
+
+
+def test_home_hides_the_attend_link_while_the_privacy_notice_is_incomplete(client, monkeypatch):
+    """Same gate as the view: the link must never lead to the closed page."""
+    monkeypatch.setattr("core.privacy.unfilled_placeholders", lambda: [("PRIVACY-X", "[x]")])
+    set_phase(Phase.REGISTRATION)
+    assert 'href="/attend/"' not in client.get("/").content.decode()
