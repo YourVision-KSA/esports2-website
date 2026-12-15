@@ -127,6 +127,27 @@ earlier than needed). Dates shift with DEC-01; the **sequence and gates are fixe
   DEC-01/04/05 and on the 7 privacy-notice placeholders (`manage.py check_privacy`), which
   keep both `/register/` and `/attend/` closed. The footer's social links are still `#`.
 
+- **2026-12-15** — Attendance hardening (**PR #46, reviewed and merged 2026-12-15**): the 2026-12-09
+  team-audit work that had stayed uncommitted on Hussein's machine was reconciled onto
+  `main` on top of the 2026-12-13 merge fixes without reverting any of them
+  (post-Turnstile-only counting, neutral ATTEND-DUP wording, `ATTEND_PER_EMAIL` /
+  `ATTEND_EMAILS_PER_ADDRESS` caps all kept). New on the branch: daily ceilings
+  (`ATTEND_PHONE_ATTEMPTS_PER_DAY`, `ATTEND_CREATED_PER_NETWORK_DAY`,
+  `ATTEND_EMAILS_PER_ADDRESS_DAY`), the resend throttle now keys on the badge's own
+  `last_emailed_at` (migration 0005) so a different badge sharing the inbox cannot swallow
+  a resend, claiming a staff-created CREATED row promotes it to SENT (its QR used to read
+  INVALID at the door), ChoiceField errors in Arabic, and the kind radios in a
+  fieldset/legend. 464/464 tests green on Windows, ruff clean, CI green.
+  **Reviewed 2026-12-15** (security, QA over HTTP and code review, each independent) and
+  fixed on the same PR: the form stores one spelling per mail domain, so full-width or
+  soft-hyphen spellings no longer get a fresh email budget each; a staff-created row is
+  promoted only when its badge email is really queued, with an `invitation.claim` audit
+  row; migration 0005 backfills `last_emailed_at` from `sent_at`; the network daily
+  default went from 500 to 3000 (the venue Wi-Fi is one NAT); an over-long booth name
+  shows one error, not two; comments and docs now say the `/attend/` cache counters are
+  per process. Known and accepted: the daily email cap is shared by every badge naming an
+  address (docs/data-model.md → Email throttles).
+
 ## Timeline
 
 | Week | Dates | Build focus | Milestone |

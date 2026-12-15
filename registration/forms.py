@@ -32,6 +32,9 @@ def _arabic_errors(field: forms.Field) -> forms.Field:
     """
     field.error_messages["required"] = CONTENT["ERR_REQUIRED"]
     field.error_messages["invalid"] = CONTENT["ERR_INVALID_VALUE"]
+    # ChoiceField reports a tampered value under its own key, and its default quotes
+    # the value in English ("Select a valid choice. …") — team audit 2026-12-09.
+    field.error_messages["invalid_choice"] = CONTENT["ERR_INVALID_VALUE"]
     # Copy first: Django shares validator instances between form instances.
     field.validators = [copy.copy(v) for v in field.validators]
     for validator in field.validators:

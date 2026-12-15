@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from conftest import run_concurrently, set_phase
 from core.content import CONTENT
-from core.models import OutboxEmail
+from core.models import AuditLog, OutboxEmail
 from core.phases import Phase
 from invitations import services
 from invitations.models import Invitation
@@ -109,7 +109,10 @@ def test_attend_duplicate_phone_resends_email_only(client, phase_registration):
     assert invitation.token not in body  # the credential is never re-shown
 
     # Once the window has passed, the repeat queues one email — to the STORED address.
+    # (The window is tracked twice: per badge on last_emailed_at and per address in
+    # OutboxEmail rows — back both up past it.)
     OutboxEmail.objects.update(created_at=timezone.now() - timedelta(minutes=16))
+    Invitation.objects.update(last_emailed_at=timezone.now() - timedelta(minutes=16))
     response = _post(client, email="attacker@example.com")
     assert response.status_code == 200
     emails = list(OutboxEmail.objects.order_by("pk"))
@@ -140,6 +143,138 @@ def test_attend_same_phone_can_hold_visitor_and_booth_badges(client, phase_regis
     _post(client)
     _post(client, kind="booth", organization="بوث")
     assert Invitation.objects.count() == 2  # the constraint is per kind
+
+
+def test_attend_revoked_badge_frees_the_phone(client, phase_registration):
+    """Revoked rows sit outside the constraint AND the recovery lookup: a person whose
+    badge staff revoked can register again and gets a fresh SENT badge (team audit
+    2026-12-09 — pins the ~Q(status='revoked') half of uniq_active_attendee_phone)."""
+    revoked = Invitation.objects.create(
+        kind=Invitation.Kind.VISITOR,
+        guest_name="بطاقة ملغاة",
+        contact_phone=NORMALIZED,
+        contact_email="old@example.com",
+        status=Invitation.Status.REVOKED,
+    )
+    response = _post(client)
+    assert response.status_code == 200
+    fresh = Invitation.objects.exclude(pk=revoked.pk).get()
+    assert fresh.status == Invitation.Status.SENT
+    assert OutboxEmail.objects.get().to_email == "visitor@example.com"
+    assert fresh.badge_url() in response.content.decode()  # a real creation, shown once
+
+
+def test_attend_duplicate_recovery_skips_revoked_rows(client, phase_registration):
+    """A revoked row and an active row may share one phone; the repeat must recover
+    the ACTIVE one — emailing the revoked row's link would hand out a QR the door
+    rejects (team audit 2026-12-09)."""
+    Invitation.objects.create(
+        kind=Invitation.Kind.VISITOR,
+        guest_name="بطاقة ملغاة",
+        contact_phone=NORMALIZED,
+        contact_email="dead@example.com",
+        status=Invitation.Status.REVOKED,
+    )
+    _post(client)  # creates the active row alongside the revoked one
+    active = Invitation.objects.get(status=Invitation.Status.SENT)
+    OutboxEmail.objects.update(created_at=timezone.now() - timedelta(minutes=16))
+    Invitation.objects.update(last_emailed_at=timezone.now() - timedelta(minutes=16))
+
+    response = _post(client, email="probe@example.com")
+    assert response.status_code == 200
+    assert Invitation.objects.count() == 2  # nothing new
+    emails = list(OutboxEmail.objects.order_by("pk"))
+    assert len(emails) == 2
+    assert emails[1].to_email == "visitor@example.com"  # the active row's address
+    assert active.token not in response.content.decode()
+
+
+def test_attend_claiming_staff_created_row_promotes_it_to_sent(client, phase_registration):
+    """A staff-created row still in CREATED collides with the self-service POST; the
+    recovery path must promote it to SENT (like mark_sent) before emailing, or the
+    emailed QR would read INVALID at the door (team audit 2026-12-09)."""
+    row = Invitation.objects.create(
+        kind=Invitation.Kind.VISITOR,
+        guest_name="زائر مكتبي",
+        contact_phone=NORMALIZED,
+        contact_email="desk@example.com",
+        status=Invitation.Status.CREATED,
+    )
+    response = _post(client, email="typed@example.com")
+    assert response.status_code == 200
+    assert Invitation.objects.count() == 1
+    row.refresh_from_db()
+    assert row.status == Invitation.Status.SENT
+    assert row.sent_at is not None
+    assert OutboxEmail.objects.get().to_email == "desk@example.com"  # never the typed one
+    assert CONTENT["ATTEND_DUP"] in response.content.decode()
+    # The status change is audited like every other one, with no staff actor.
+    entry = AuditLog.objects.get(action="invitation.claim")
+    assert entry.actor is None and entry.object_id == str(row.pk)
+    assert entry.before == {"status": "created"} and entry.after == {"status": "sent"}
+
+
+def test_attend_resend_window_is_per_badge_not_per_inbox(client, phase_registration):
+    """Two badges share one inbox. A fresh email about badge B must not swallow badge
+    A's resend: the window keys on A's own last_emailed_at (team audit 2026-12-09).
+    Only A's clock is moved here, so the old per-address rule would fail this test."""
+    _post(client)  # badge A
+    Invitation.objects.update(last_emailed_at=timezone.now() - timedelta(minutes=16))
+    _post(client, phone="0512345679")  # badge B, same inbox, emailed just now
+    assert OutboxEmail.objects.count() == 2
+    assert _post(client).status_code == 200  # A's phone again
+    assert OutboxEmail.objects.count() == 3
+    # ...and B, emailed a moment ago, gets nothing on its own repeat.
+    assert _post(client, phone="0512345679").status_code == 200
+    assert OutboxEmail.objects.count() == 3
+
+
+def test_attend_overlong_organization_shows_one_error(client, phase_registration):
+    """An over-long booth name is a length error only — not also "enter the name"."""
+    response = _post(client, kind="booth", organization="ش" * 200)
+    errors = response.context["form"].errors["organization"]
+    assert len(errors) == 1 and CONTENT["ATTEND_ERR_ORG"] not in errors
+    assert not Invitation.objects.exists()
+
+
+def test_attend_staff_row_without_email_is_not_promoted(client, phase_registration):
+    """A CREATED row with no address is one staff are holding back: nobody can receive
+    its badge, so a stranger typing its phone must not activate it (security review
+    2026-12-15). The page is the same neutral one."""
+    row = Invitation.objects.create(
+        kind=Invitation.Kind.BOOTH,
+        guest_name="جناح محجوز",
+        organization="شركة",
+        contact_phone=NORMALIZED,
+        status=Invitation.Status.CREATED,
+    )
+    response = _post(client, kind="booth", organization="شركة", email="stranger@example.com")
+    assert response.status_code == 200
+    assert CONTENT["ATTEND_DUP"] in response.content.decode()
+    row.refresh_from_db()
+    assert row.status == Invitation.Status.CREATED and row.sent_at is None
+    assert not OutboxEmail.objects.exists()
+    assert not AuditLog.objects.filter(action="invitation.claim").exists()
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    [
+        "victim@EXAMPLE.com",
+        "victim@ｅｘａｍｐｌｅ.com",  # full-width letters
+        "victim@ex\u00adample.com",  # soft hyphen
+    ],
+)
+@override_settings(ATTEND_EMAILS_PER_ADDRESS=1)
+def test_attend_email_cap_holds_across_domain_spellings(client, phase_registration, spelling):
+    """Every spelling of a domain that delivers to the same host is stored as one
+    address, so it shares one budget (security review 2026-12-15: each spelling used to
+    be a fresh budget for the same inbox)."""
+    assert _post(client, email="victim@example.com").status_code == 200
+    response = _post(client, email=spelling, phone="0512345679")
+    assert response.status_code == 200
+    assert set(Invitation.objects.values_list("contact_email", flat=True)) == {"victim@example.com"}
+    assert OutboxEmail.objects.count() == 1  # the second badge was created, not emailed
 
 
 @pytest.mark.concurrency
@@ -368,6 +503,47 @@ def test_attend_junk_posts_do_not_use_up_the_network_budget(
     assert Invitation.objects.count() == 1
 
 
+@override_settings(ATTEND_PHONE_ATTEMPTS_PER_DAY=2)
+def test_attend_phone_probing_limited(client, phase_registration):
+    """POSTs naming one phone are capped per day (invitations/abuse.py, team audit
+    2026-12-09): one number cannot be replayed all day. The 429 is the same generic
+    rate-limit page whether or not the number is registered."""
+    assert _post(client).status_code == 200
+    assert _post(client).status_code == 200  # second POST (the duplicate) still passes
+    response = _post(client)
+    assert response.status_code == 429
+    assert CONTENT["REG_RATE_LIMITED"] in response.content.decode()
+
+
+@override_settings(ATTEND_CREATED_PER_NETWORK_DAY=1)
+def test_attend_daily_network_creation_ceiling(client, phase_registration):
+    """Verified POSTs per network are capped per day: one network cannot mint badge
+    rows all day at the 10-minute flood rate (team audit 2026-12-09)."""
+    assert _post(client).status_code == 200
+    response = _post(client, phone="0512345679", email="second@example.com")
+    assert response.status_code == 429
+    assert Invitation.objects.count() == 1  # the refused POST created nothing
+
+
+@override_settings(ATTEND_EMAILS_PER_ADDRESS_DAY=2)
+def test_attend_email_bombing_capped_per_address(client, phase_registration):
+    """Rotating fresh phone numbers past the unique constraint must not bomb one typed
+    inbox past the DAILY budget (team audit 2026-12-09; the 15-minute window budget is
+    test_attend_new_phones_cannot_bomb_one_inbox): the row is still created and the
+    badge link still shown — only the email is skipped."""
+    last = None
+    for phone in ("0512345671", "0512345672", "0512345673"):
+        last = _post(client, phone=phone, email="victim@example.com")
+        assert last.status_code == 200
+        # Step past the 15-minute window so only the DAILY budget is exercised.
+        OutboxEmail.objects.update(created_at=timezone.now() - timedelta(minutes=16))
+    assert Invitation.objects.count() == 3
+    assert OutboxEmail.objects.count() == 2  # the third registration emailed nothing
+    body = last.content.decode()
+    assert Invitation.objects.order_by("pk").last().badge_url() in body  # still on screen
+    assert CONTENT["ATTEND_EMAILED"] not in body  # and the page doesn't claim an email
+
+
 # ---------------------------------------------------------------------------------
 # The page the QR and email link open: worded per kind (review 2026-12-13)
 # ---------------------------------------------------------------------------------
@@ -404,10 +580,27 @@ def test_attend_success_page_shows_no_template_comments(client, phase_registrati
 
 def test_attend_overlong_email_is_a_form_error_not_a_500(client, phase_registration):
     """A valid-format address longer than the 254-char column must fail in the form
-    (Arabic message), never as a database DataError (review 2026-12-09)."""
+    (Arabic message), never as a database DataError (review 2026-12-09) — and the
+    message really is the Arabic one, not Django's English default (team audit
+    2026-12-09)."""
     response = _post(client, email=("a" * 250) + "@example.com")
     assert response.status_code == 200
     assert not Invitation.objects.exists()
+    body = response.content.decode()
+    assert CONTENT["ERR_MAX_LENGTH"].replace("{max}", "254") in body
+    assert "Ensure this value" not in body  # MaxLengthValidator's English default
+
+
+def test_attend_rejects_non_public_kind_in_arabic(client, phase_registration):
+    """kind is visitor/booth only — vip badges are staff-created (docs/data-model.md).
+    A tampered radio value must fail with the Arabic message, never Django's English
+    invalid_choice default (team audit 2026-12-09)."""
+    response = _post(client, kind="vip")
+    assert response.status_code == 200
+    assert not Invitation.objects.exists()
+    body = response.content.decode()
+    assert CONTENT["ERR_INVALID_VALUE"] in body
+    assert "Select a valid choice" not in body  # ChoiceField's English default
 
 
 def test_staff_can_record_multiple_visitors_without_phones(db):

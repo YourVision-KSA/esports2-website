@@ -185,6 +185,27 @@ ATTEND_PER_NETWORK_10MIN = env.int("ATTEND_PER_NETWORK_10MIN", default=120)
 ATTEND_PER_EMAIL = env.int("ATTEND_PER_EMAIL", default=10)
 ATTEND_EMAILS_PER_ADDRESS = env.int("ATTEND_EMAILS_PER_ADDRESS", default=3)
 
+# Daily /attend/ ceilings (team audit 2026-12-09), counted only after Turnstile passed
+# (invitations/abuse.py, same reasoning as the 10-minute ceiling above).
+#   * POSTs naming one phone per day: stops one number being replayed all day, the same
+#     purpose as registration's REG_PHONE_ATTEMPTS_PER_DAY.
+#   * Verified POSTs per network per day: caps how many badge rows one network can mint
+#     past the 10-minute window. The venue Wi-Fi is one NAT, so on event day every
+#     visitor who registers on site counts against one network: the default leaves room
+#     for a few thousand of them (review 2026-12-15; 500 would have turned visitors away
+#     at the door). Set it from the expected attendance before the day.
+# Unlike registration's limits (exact, in the database), both are cache counters held
+# per process over fixed UTC days: best-effort ceilings, multiplied by the number of
+# workers and instances and restarted with the process.
+ATTEND_PHONE_ATTEMPTS_PER_DAY = env.int("ATTEND_PHONE_ATTEMPTS_PER_DAY", default=10)
+ATTEND_CREATED_PER_NETWORK_DAY = env.int("ATTEND_CREATED_PER_NETWORK_DAY", default=3000)
+
+# Badge emails one address receives per day, on top of the 15-minute window above:
+# without it, replaying one phone number every window still lands 96 door-credential
+# emails a day on the stored inbox (team audit 2026-12-09). Over the cap the badge is
+# still created and its link still shown on screen — only the email is skipped.
+ATTEND_EMAILS_PER_ADDRESS_DAY = env.int("ATTEND_EMAILS_PER_ADDRESS_DAY", default=6)
+
 # Cloudflare Turnstile. When disabled (local dev), the server treats the
 # challenge as passed. In production it MUST be enabled (production.py refuses to start
 # otherwise). Used by the vote AND the registration form.

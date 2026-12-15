@@ -16,7 +16,14 @@
     {# Fields written out (not form.as_p) so each error sits UNDER its own field — same #}
     {# reasoning as the registration form (QA 2026-12-07). #}
     {% for field in form %}
-    <div class="field{% if field.name == 'kind' %} field-kind{% endif %}">{{ field.label_tag }} {{ field }}{{ field.errors }}</div>
+    {% if field.name == "kind" %}
+    {# A radio group needs fieldset+legend, not label_tag: RadioSelect's label_tag #}
+    {# renders a dead <label> (no for=), so screen readers would announce each radio #}
+    {# without the group's question (team audit 2026-12-09). #}
+    <fieldset class="field field-kind"><legend>{{ field.label }}{{ form.label_suffix }}</legend>{{ field }}{{ field.errors }}</fieldset>
+    {% else %}
+    <div class="field">{{ field.label_tag }} {{ field }}{{ field.errors }}</div>
+    {% endif %}
     {% endfor %}
     {% if turnstile_site_key %}
     <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div>
