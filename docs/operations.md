@@ -29,7 +29,15 @@ registrations and brackets continuously from first deploy.
    keys), `INTERNAL_TOKEN`, `SITE_BASE_URL` (the public `https://` origin) and
    `CF_ORIGIN_TOKEN` are set, and `TURNSTILE_ENABLED` is not False. A service that is
    knowingly not behind Cloudflare (staging) sets `ALLOW_NO_ORIGIN_SHIELD=True` instead of
-   `CF_ORIGIN_TOKEN`.
+   `CF_ORIGIN_TOKEN`. Since the 2026-12-15 review it also refuses weak secrets:
+   `SECRET_KEY`, `SIGNALS_SALT`, `INTERNAL_TOKEN` and `CF_ORIGIN_TOKEN` (when set) must be
+   at least 32 characters after trimming and must not be `build-only` or start with
+   `dev-only-`; the two Turnstile values must not be those placeholders; and `SITE_BASE_URL`
+   must be `https://` + a real dotted host, with no path, query or credentials (a trailing
+   `/` is fine). Generate each secret with
+   `python -c "import secrets; print(secrets.token_urlsafe(48))"`. The Docker image build
+   needs none of these: its collectstatic step generates a random throwaway value of its
+   own (Dockerfile), so there is no public value that production would accept.
 5. **Artifact Registry** (me-central2) + first image push.
 6. **Cloud Run** service `esports`: min-instances 0 (raised for windows, below), max-instances
    per the connection math (likely 3–5), concurrency 40, CPU 1 / 512 MB, startup probe on
@@ -96,7 +104,10 @@ is deliberately no middle role.
 ## Cloudflare checklist
 
 1. Domain on Cloudflare (final domain BEFORE the vote opens — DEC-04), DNS proxied, Full
-   (strict) TLS.
+   (strict) TLS. SSL/TLS → Edge Certificates: **Always Use HTTPS** on, and **Minimum TLS
+   Version 1.2**. (The app redirects http itself and sends HSTS, but the redirect only
+   happens after a request has been made in clear text, and old TLS versions are refused
+   only if the edge refuses them.)
 2. **Cache rules** (order matters):
    - BYPASS: `/vote*`, `/register*`, `/attend*`, `/r/*`, `/invite/*`, `/staff*`, `/healthz`, `/internal/*`, `/beacon/*`
    - Cache 1 y immutable: `/static/*` — explicitly include `.glb .ktx2 .woff2` (not cached by default)
@@ -152,6 +163,10 @@ is deliberately no middle role.
    production only, first in the middleware list so redirects and 403s carry it too) unless
    the response already carries one, so a missing edge rule is not a gap. **Keep the two
    identical** — a test compares this line with the app's policy.
+   The app also sends a `Permissions-Policy` header (same middleware, same rules; review
+   2026-12-15): the camera on our own origin only (the door scanner at `/staff/checkin/`) and
+   every other powerful feature (microphone, geolocation, payment, USB, sensors, …) off.
+   No edge rule is needed; if one is added, keep `camera=(self)` or the scanner stops.
 7. Verify with `curl -I`: `cf-cache-status: HIT` on static + content pages, `BYPASS`/`DYNAMIC`
    on forms; **no `Set-Cookie` on cached responses**; a request to the `*.run.app` URL
    (not via the domain) returns 403.
@@ -211,8 +226,8 @@ Variables used below: `P=esports2-prod`, `R=me-central2`, `ORG=YourVision-KSA`,
    gcloud iam workload-identity-pools create github --location=global
    gcloud iam workload-identity-pools providers create-oidc github-oidc --location=global \
      --workload-identity-pool=github --issuer-uri=https://token.actions.githubusercontent.com \
-     --attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref \
-     --attribute-condition="assertion.repository=='$ORG/$REPO' && assertion.ref=='refs/heads/main'"
+     --attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref,attribute.environment=assertion.environment \
+     --attribute-condition="assertion.repository=='$ORG/$REPO' && assertion.ref=='refs/heads/main' && assertion.environment=='production'"
    gcloud iam service-accounts add-iam-policy-binding esports-deploy@$P.iam.gserviceaccount.com \
      --role=roles/iam.workloadIdentityUser \
      --member="principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/github/attribute.repository/$ORG/$REPO"
@@ -223,10 +238,42 @@ Variables used below: `P=esports2-prod`, `R=me-central2`, `ORG=YourVision-KSA`,
    Secrets: `CF_ORIGIN_TOKEN` (same value as the origin shield, Cloudflare checklist step 5).
    Environments → create `production` **with required reviewers** (the manual approval gate is
    NOT optional — without it a `workflow_dispatch` ships to production unreviewed; security
-   review 2026-10-22, M2) and `staging`. The WIF condition above (main-only) is the second
-   half of that control: tokens are only issued to workflows running on `main`.
+   review 2026-10-22, M2) and `staging`. The WIF condition above is the second half of that
+   control: tokens are only issued to workflows running on `main` **and** in the
+   `production` environment, so a run that skipped the approval gate (a different
+   environment, or none) gets no credentials.
+
+   **What the production approval gate depends on** (GitHub settings, not code — check each
+   one in the UI after setup and again before the vote opens):
+   - a **ruleset on `main`** (Settings → Rules → Rulesets): require a pull request, require
+     the CI status check, block force pushes and deletion — so nothing reaches the branch
+     the workflow trusts without review;
+   - a **deployment branch policy on both environments** (`production` and `staging` →
+     *Deployment branches and tags* → selected branches: `main` only), so a workflow run
+     from any other branch cannot even start a job in them;
+   - **`assertion.environment=='production'`** in the Workload Identity condition (above).
+   The `github.ref == 'refs/heads/main'` check inside `deploy.yml` is NOT one of these
+   controls: it lives in the file, and a run uses the copy of the file on the branch it was
+   started from, so a branch carrying an older copy without that line bypasses it.
+   **Stale branches that still carry the old workflow** (as of 2026-12-15, from `git fetch`:
+   their `deploy.yml` lacks the main-only check) — delete them on GitHub once nothing
+   needs them (open pull requests first):
+   `ci/deploy-cloud-run`, `checkpoint/2026-10-22-merged`, `docs/checkpoint-2026-10-22-merged`,
+   `feat/tier-beacon`, `fix/security-hardening`. Re-check with
+   `git show origin/<branch>:.github/workflows/deploy.yml | grep "refs/heads/main"` — no
+   output means the branch is still unguarded. The deployment branch policy and the WIF
+   condition protect production even while they exist; deleting them removes the leftover risk.
 8. **Staging**: repeat 4–5 as `esports-staging` / `esports-staging-migrate` against the staging
-   database; deploy it with *Run workflow → staging*. If staging is not behind Cloudflare
+   database; deploy it with *Run workflow → staging*. **Staging gets its own everything:**
+   its own secrets (separate Secret Manager entries such as `staging-secret-key`,
+   `staging-signals-salt`, `staging-internal-token`, freshly generated — never the
+   production values, because staging has real people typing into it and is less
+   carefully watched), its own Turnstile widget, its own runtime service account
+   (`esports-staging-run`, reaching only the staging secrets and the staging database),
+   and its own deployer service account and Workload Identity provider whose condition
+   says `assertion.environment=='staging'` (step 6 is the production one). The production
+   service account must not be able to deploy to, or be used by, staging, and the
+   production secrets must not be readable by the staging service. If staging is not behind Cloudflare
    (`ALLOW_NO_ORIGIN_SHIELD=True` instead of `CF_ORIGIN_TOKEN`), also raise the `REG_*`
    limits there — see "Registration abuse" below.
 9. **Verify**: push a docs-only commit to `main` → CI → Deploy → green smoke test; then rehearse
@@ -238,7 +285,14 @@ Variables used below: `P=esports2-prod`, `R=me-central2`, `ORG=YourVision-KSA`,
 - **Error Reporting** (enable the API — zero code, parses Python tracebacks from Cloud Run
   logs automatically) + a log-based alert on `severity>=ERROR` → email. This catches
   unhandled 500s and permanently-failed outbox emails (core/outbox.py logs those at ERROR)
-  the moment they happen, before any threshold trips.
+  the moment they happen, before any threshold trips. This only works because
+  esports/settings/production.py configures LOGGING (review 2026-12-15): errors from
+  `django.request` and everything else at WARNING go to stderr with their traceback, which
+  Cloud Run ships to Cloud Logging. Without it Django's only handler for a 500 with
+  `DEBUG=False` mails `ADMINS`, which is empty — keep it empty, the mail would carry form
+  data. The log lines hold the exception and traceback, never request bodies, headers or
+  cookies; check after the first deploy by forcing one error on staging and finding it in
+  Error Reporting.
 - Alerts: 5xx rate > 2% over 5 min; p95 latency > 2 s on `/vote/` or `/register/`;
   Cloud SQL connections > 80%; Cloud Run instance count at max for > 10 min.
 - Daily during active phases: admin → Outbox emails filtered on `failed` (VIP invitations
@@ -337,6 +391,13 @@ Before the draw, staff review the confirmed list for obvious fakes.
 - Referees enter results on `/staff/results/` (fallback: Django admin; fallback: paper only,
   enter at night).
 - Door staff: `/staff/checkin/` on their phones (fallback: searchable list; fallback: paper).
+- **Staff sign-in on event days:** the venue Wi-Fi is one network to the app, and the login
+  throttle counts failures per network (`STAFF_LOGIN_FAILURES_PER_NETWORK`, 20 in 15
+  minutes): twenty failed sign-ins from the venue Wi-Fi lock **every** staff member on that
+  network out for 15 minutes — referees and door staff in the middle of a match day.
+  Staff sign in on **mobile data**, not the venue Wi-Fi, and stay signed in (sessions last
+  12 hours). If a lockout happens anyway, an admin on mobile data runs
+  `python manage.py unlock_staff_login` (see "Staff login throttle") to clear it at once.
 - If the site is down: the event continues; restore from the latest revision/backup; never
   debug live during a final.
 

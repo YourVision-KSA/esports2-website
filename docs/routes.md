@@ -13,7 +13,7 @@ Cache column = Cloudflare edge behavior (configured as cache rules, see docs/ope
 |---|---|---|---|---|
 | `/` | GET | all | 60 s | Single long page like the prototype: hero (3D), about, zones, schedule, prizes, rules, FAQ, sponsors, footer. Section anchors match the nav (`#tournaments` …). CTA buttons change per phase (vote / register / bracket). No forms. |
 | `/vote/` | GET | vote (shown in every phase) | **BYPASS** | In the vote window: ballot form + Turnstile widget + published counting rules. Before it opens: the closed page (PHASE-SOON). After it closes: the same totals page as `/vote/results/`. |
-| `/vote/` | POST | vote | BYPASS | Casts the ballot and answers on the same URL with the confirmation (VOTE-DONE) or the already-voted notice (VOTE-DUP) — there is no separate done page. Sets/reads the signed voter-token cookie. Rate-limited at edge + app. |
+| `/vote/` | POST | vote | BYPASS | Casts the ballot and answers on the same URL with the confirmation (VOTE-DONE) or the already-voted notice (VOTE-DUP) — there is no separate done page. Sets/reads the signed voter-token cookie. Checks run in the order of docs/voting.md (ticks, then cookie, then Turnstile). A network that already has `VOTE_UNSOLVED_PER_NETWORK_HOUR` unsolved ballots in the hour gets the same confirmation page but nothing is stored. Rate-limited at edge + app. |
 | `/vote/results/` | GET | after vote closes | BYPASS | Totals page (counted votes per game + counted/held totals, docs/voting.md). Before or during the vote: the closed page — the live tally stays hidden. |
 | `/register/` | GET | registration | BYPASS | Game chooser with live seats-left (server-rendered; indicative). |
 | `/register/<game-slug>/` | GET/POST | registration **and a complete privacy notice** (core/privacy.py) | BYPASS | Turnstile widget; POST verified server-side (fail or outage → rejected, retry) and rate-limited at edge + app (registration/abuse.py → 429). The registration form; on success redirect to the manage page and show the manage link prominently (REG-SAVE-LINK). If an email was provided, the manage link is also queued to it via the outbox (REG-LINK-EMAILED); email remains optional. |
@@ -70,6 +70,16 @@ lists with personal data also require a superuser (the supervisor included) (`st
 Print pages have no print button (an inline `onclick` is blocked by the production CSP);
 staff use the browser's Print, and the shared `@page { margin: 0 }` keeps the browser's
 header/footer (page URL) off the paper.
+
+## Tokens in URLs
+
+`<token>` in `/r/…` and `/invite/…` is matched by `core.converters.TokenConverter`
+(`[A-Za-z0-9_-]{1,64}`, the output of `secrets.token_urlsafe`). A segment of any other
+shape (a NUL byte, spaces, 5,000 characters) does not match a route and gets the **same
+themed 404** as an unknown token — no oracle, and nothing odd ever reaches the database.
+Tokens typed or scanned at `/staff/checkin/` go through `core.security.is_token` the same
+way: a malformed one is answered with CHECKIN-INVALID, like an unknown one. A
+non-numeric `match_id` posted to `/staff/results/` re-shows the page with STAFF-ERR-SAVE.
 
 ## Error pages
 
