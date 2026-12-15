@@ -141,6 +141,7 @@ def register_attendee(
                 status=Invitation.Status.SENT,
                 sent_at=now,
                 last_emailed_at=now if emailed else None,
+                consent_at=now,  # the form only validates with the consent box ticked
             )
             if emailed:
                 queue_badge_email(invitation)

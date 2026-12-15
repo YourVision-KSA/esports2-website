@@ -375,23 +375,30 @@ voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), signal
 | PRIVACY-S2-P3 | عند التصويت: لا نطلب منك أي بيانات شخصية. نحتفظ ببصمة مشفّرة بمفتاح سرّي لعنوان الشبكة ونوع المتصفح، للحدّ من التصويت المتكرر، ولا نحفظ عنوان الشبكة نفسه. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S2-P4 | لضيوف الدعوات الخاصة: الاسم والجهة ووسيلة التواصل التي تزوّدنا بها الجهة المنظِّمة. | DRAFT — needs owner review |
 | PRIVACY-S2-P5 | لا نطلب رقم الهوية الوطنية أو الإقامة، ولا نجمع أي بيانات دفع. | DRAFT — needs owner review |
+| PRIVACY-S2-P6 | عند تسجيل الحضور زائرًا أو عارضًا: الاسم الكامل، ورقم الجوال، والبريد الإلكتروني، واسم الجهة أو البوث (إلزامي للعارض واختياري للزائر). ونحفظ وقت موافقتك على هذه السياسة. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) · S2-P4 (VIP guests, details provided by the organiser) stays accurate for staff-created VIP rows and is NOT replaced |
+| PRIVACY-S2-P7 | عند إرسال نموذج تسجيل الحضور: نستخدم بصمة مشفّرة بمفتاح سرّي لعنوان الشبكة ولرقم الجوال في عدّادات مؤقتة تحدّ من التسجيل الآلي والمتكرر. تبقى هذه العدّادات في ذاكرة الخادم فقط، ولا تُحفظ في قاعدة البيانات. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) |
 | PRIVACY-S3-TITLE | لماذا نجمعها | DRAFT — needs owner review |
 | PRIVACY-S3-P1 | لتنظيم البطولات وإدارة المقاعد وقائمة الانتظار، والتواصل معك بشأن مشاركتك، وتنظيم دخول الضيوف، وحماية التسجيل والتصويت من التلاعب. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S3-P2 | لا نستخدم بياناتك في التسويق، ولا نبيعها لأي جهة. | DRAFT — needs owner review |
+| PRIVACY-S3-P3 | عند تسجيل الحضور: نستخدم رقم الجوال لمنع تكرار التسجيل، وللتحقق من هويتك عند طلب تصحيح بياناتك أو حذفها، ونرسل رابط بطاقة الدخول إلى بريدك الإلكتروني. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) · «بالرقم نفسه» was dropped from the editor's text: the database allows one active badge per phone PER KIND |
 | PRIVACY-S4-TITLE | ما يظهر للعامة | DRAFT — needs owner review |
 | PRIVACY-S4-P1 | تعرض جداول المباريات ونتائجها معرّف اللاعب في اللعبة (Gamer Tag) فقط، ولا يظهر اسمك الكامل أو رقم جوالك. | DRAFT — needs owner review · wording edited 2026-12-07 |
+| PRIVACY-S4-P2 | لا تظهر بطاقة الدخول إلا لمن لديه رابطها، ويظهر عليها اسمك واسم الجهة أو البوث إن وُجد. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) |
 | PRIVACY-S5-TITLE | ملفات تعريف الارتباط (الكوكيز) | DRAFT — needs owner review |
 | PRIVACY-S5-P1 | تستخدم نماذج التصويت والتسجيل ملف تعريف ارتباط أمنيًا لحمايتها من الطلبات المزوّرة. وتستخدم صفحة التصويت ملفًا ثانيًا لمنع تكرار التصويت من المتصفح نفسه، وتنتهي صلاحيته بعد 14 يومًا. ويستخدم نموذجا التصويت والتسجيل أداة Cloudflare Turnstile للتحقق من أن المستخدم ليس برنامجًا آليًا. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S5-P2 | لا نستخدم ملفات تتبّع أو أدوات إعلانية. | DRAFT — needs owner review |
+| PRIVACY-S5-P3 | يستخدم نموذج تسجيل الحضور أيضًا ملف تعريف الارتباط الأمني وأداة Cloudflare Turnstile. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) |
 | PRIVACY-S6-TITLE | أين تُحفظ البيانات ومن يطّلع عليها | DRAFT — needs owner review |
 | PRIVACY-S6-P1 | تُحفظ البيانات على خوادم داخل المملكة العربية السعودية [يُؤكَّد بعد اعتماد الاستضافة]، ويمر الاتصال بالموقع عبر خدمة Cloudflare لحمايته وتسريعه. | DRAFT — needs owner review |
 | PRIVACY-S6-P2 | يطّلع على بيانات التسجيل فريق التنظيم المخوَّل فقط، وقد نشارك قوائم المشاركين والنتائج مع الاتحاد السعودي للرياضات الإلكترونية لأغراض تنظيم الفعالية دون غيرها. | DRAFT — needs owner review |
 | PRIVACY-S7-TITLE | مدة الاحتفاظ بالبيانات | DRAFT — needs owner review |
 | PRIVACY-S7-P1 | نحذف بيانات اللاعبين والضيوف خلال [30–90] يومًا من انتهاء الفعالية. | DRAFT — needs owner review |
 | PRIVACY-S7-P2 | نحذف البيانات المؤقتة المرتبطة بالتصويت بعد 14 يومًا من إغلاقه، وتصبح البصمات المتبقية غير قابلة للربط بأي شخص عند حذف المفتاح السرّي مع بقية بيانات المشاركين. | DRAFT — needs owner review · wording edited 2026-12-07 |
+| PRIVACY-S7-P3 | نحذف بيانات الزوار والعارضين الذين سجّلوا حضورهم في موعد حذف بيانات اللاعبين نفسه. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) · wording is the editor's, written without a [placeholder] on purpose (no new gap for the owner); S7-P1 still says «اللاعبين والضيوف» — owner may want «الضيوف» to name visitors and exhibitors |
 | PRIVACY-S8-TITLE | حقوقك | DRAFT — needs owner review |
 | PRIVACY-S8-P1 | يحق لك الاطلاع على بياناتك، وطلب تصحيحها أو حذفها، وسحب موافقتك في أي وقت. | DRAFT — needs owner review |
 | PRIVACY-S8-P2 | يمكنك الانسحاب من البطولة عبر رابط الإدارة الخاص بك، ولأي طلب آخر راسلنا على [البريد الإلكتروني للتواصل]. | DRAFT — needs owner review |
+| PRIVACY-S8-P3 | عند تنفيذ طلب الحذف نُزيل اسمك ورقم جوالك وبريدك الإلكتروني واسم الجهة أو البوث إن وُجد، وإن كنت ضمن جدول مباريات نستبدل معرّفك في اللعبة باسم محايد. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) |
 | PRIVACY-S9-TITLE | المشاركون دون 18 عامًا | DRAFT — needs owner review |
 | PRIVACY-S9-P1 | [يُحدَّد بعد اعتماد سياسة مشاركة من هم دون 18 عامًا وموافقة ولي الأمر.] | DRAFT — needs owner review |
 | PRIVACY-S10-TITLE | تحديث هذه السياسة | DRAFT — needs owner review |
@@ -410,6 +417,16 @@ voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), signal
 | ERR-BACK-STAFF | العودة إلى لوحة الإدارة | DRAFT — needs owner review (rehearsal 2026-12-07) |
 | ERR-PHONE-INVALID | أدخل رقم جوال سعودي صحيحًا، مثل 0512345678 | DRAFT — needs owner review (rehearsal 2026-12-07) |
 | PHASE-SOON | قريبًا — تابعونا |
+
+## Replies to data-erasure requests (staff emails, not shown on the site — all DRAFT)
+
+Used by hand from the organiser's mailbox (docs/operations.md → Erasing one person). Not in core/content.py.
+
+| Key | Text | Status |
+|---|---|---|
+| ERASE-REPLY-VERIFY | السلام عليكم، وصلنا طلبك بحذف بياناتك. قبل التنفيذ نحتاج إلى التأكد من هويتك: يُرجى الرد من البريد الإلكتروني الذي سجّلت به، أو إرسال رقم الجوال المسجَّل مع لقطة شاشة من رابط الإدارة الخاص بك أو من بطاقة الدخول. لن نُجري أي تغيير قبل ذلك. | DRAFT — needs owner review (added 2026-12-15, Arabic-editor checked). A screenshot only proves the sender has the link — privacy-compliance to decide whether that is enough |
+| ERASE-REPLY-DONE | السلام عليكم، نفّذنا طلبك: حذفنا اسمك ورقم جوالك وبريدك الإلكتروني واسم الجهة أو البوث إن وُجد، ولم يعد رابط الإدارة ولا رابط بطاقة الدخول السابقان يعملان. قد تبقى نسخة من بياناتك في النسخ الاحتياطية للنظام حتى تنتهي مدة حفظها. | DRAFT — needs owner review (added 2026-12-15, Arabic-editor checked) |
+| ERASE-REPLY-DONE-BRACKET | واستبدلنا معرّفك في اللعبة باسم محايد في جدول المباريات، ويبقى قرار مقعدك في البطولة للحكّام. | DRAFT — needs owner review (added 2026-12-15). Add to ERASE-REPLY-DONE only when the command report says the person is in a drawn bracket. Editor wrote «لحَكَم البطولة»; changed to «للحكّام», the term the site already uses (Prizes row) — not re-checked by the editor |
 
 ## Still TODO (owner)
 
