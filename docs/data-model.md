@@ -192,9 +192,21 @@ one ADDRESS receives at most `ATTEND_EMAILS_PER_ADDRESS` badge emails per 15 min
 `ATTEND_EMAILS_PER_ADDRESS_DAY` per day, counted in OutboxEmail rows under the
 per-address advisory lock — the creation path checks this too, so rotating fresh phone
 numbers past the constraint cannot bomb a typed inbox (the row is still created and the
-badge link still shown on screen; only the email is skipped). A repeat against a staff
-row still in `created` promotes it to `sent` (with sent_at) before emailing, or the
-emailed QR would read INVALID at the door.
+badge link still shown on screen; only the email is skipped). The form stores one
+spelling per mail domain (IDNA, lower case — `AttendanceForm.clean_email`), so
+full-width or soft-hyphen spellings of a domain share the same budget (security review
+2026-12-15). Known trade-off of the daily cap: it is shared by every badge naming the
+address, so someone who types a stranger's address on six registrations uses up that
+address's emails for the day and its owner's own resend is then skipped; the owner is
+still admitted at the door, where staff find the badge by name search
+(`/staff/checkin/`).
+
+A repeat against a staff row still in `created` promotes it to `sent` (with sent_at)
+when, and only when, the badge email is queued — otherwise the emailed QR would read
+INVALID at the door. A row with no stored address, or one whose email was throttled,
+stays `created`: nobody received a badge, so typing its phone must not activate it. The
+promotion writes an `invitation.claim` AuditLog row with no actor (security review
+2026-12-15).
 
 Status changes happen only in invitations/services.py (check_in, mark_sent, revoke,
 undo_checkin — each a conditional update + AuditLog row; register_attendee creates

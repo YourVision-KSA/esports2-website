@@ -21,10 +21,13 @@ Three ceilings, each a cache counter keyed on an HMAC (never a raw address or ph
 
   attend_allowed     POSTs per client network (core.security.network_key — the address
                      for IPv4, the /64 for IPv6) per 10 minutes: the flood ceiling.
-  phone_allowed      POSTs naming one phone number per day. Slows down probing which
-                     numbers hold a badge (the duplicate page answers that for one's
-                     own number; it must not answer it in bulk) — same reasoning as
-                     registration's REG_PHONE_ATTEMPTS_PER_DAY (team audit 2026-12-09).
+  phone_allowed      POSTs naming one phone number per day. Stops one number being
+                     replayed all day (each repeat costs a resend check and can mail
+                     the stored inbox) — same reasoning as registration's
+                     REG_PHONE_ATTEMPTS_PER_DAY (team audit 2026-12-09). It does NOT
+                     slow probing across many numbers, which is one POST per number:
+                     that is capped only by Turnstile and the two network ceilings
+                     (security review 2026-12-15).
   creation_allowed   POSTs per client network per day — caps how many badge rows one
                      network can mint past the 10-minute ceiling (fake rows flood the
                      door check-in list) (team audit 2026-12-09).

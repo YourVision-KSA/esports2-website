@@ -20,7 +20,7 @@
     {# A radio group needs fieldset+legend, not label_tag: RadioSelect's label_tag #}
     {# renders a dead <label> (no for=), so screen readers would announce each radio #}
     {# without the group's question (team audit 2026-12-09). #}
-    <fieldset class="field field-kind"><legend>{{ field.label }}</legend>{{ field }}{{ field.errors }}</fieldset>
+    <fieldset class="field field-kind"><legend>{{ field.label }}{{ form.label_suffix }}</legend>{{ field }}{{ field.errors }}</fieldset>
     {% else %}
     <div class="field">{{ field.label_tag }} {{ field }}{{ field.errors }}</div>
     {% endif %}

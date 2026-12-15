@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from conftest import run_concurrently, set_phase
 from core.content import CONTENT
-from core.models import OutboxEmail
+from core.models import AuditLog, OutboxEmail
 from core.phases import Phase
 from invitations import services
 from invitations.models import Invitation
@@ -208,6 +208,73 @@ def test_attend_claiming_staff_created_row_promotes_it_to_sent(client, phase_reg
     assert row.sent_at is not None
     assert OutboxEmail.objects.get().to_email == "desk@example.com"  # never the typed one
     assert CONTENT["ATTEND_DUP"] in response.content.decode()
+    # The status change is audited like every other one, with no staff actor.
+    entry = AuditLog.objects.get(action="invitation.claim")
+    assert entry.actor is None and entry.object_id == str(row.pk)
+    assert entry.before == {"status": "created"} and entry.after == {"status": "sent"}
+
+
+def test_attend_resend_window_is_per_badge_not_per_inbox(client, phase_registration):
+    """Two badges share one inbox. A fresh email about badge B must not swallow badge
+    A's resend: the window keys on A's own last_emailed_at (team audit 2026-12-09).
+    Only A's clock is moved here, so the old per-address rule would fail this test."""
+    _post(client)  # badge A
+    Invitation.objects.update(last_emailed_at=timezone.now() - timedelta(minutes=16))
+    _post(client, phone="0512345679")  # badge B, same inbox, emailed just now
+    assert OutboxEmail.objects.count() == 2
+    assert _post(client).status_code == 200  # A's phone again
+    assert OutboxEmail.objects.count() == 3
+    # ...and B, emailed a moment ago, gets nothing on its own repeat.
+    assert _post(client, phone="0512345679").status_code == 200
+    assert OutboxEmail.objects.count() == 3
+
+
+def test_attend_overlong_organization_shows_one_error(client, phase_registration):
+    """An over-long booth name is a length error only — not also "enter the name"."""
+    response = _post(client, kind="booth", organization="ش" * 200)
+    errors = response.context["form"].errors["organization"]
+    assert len(errors) == 1 and CONTENT["ATTEND_ERR_ORG"] not in errors
+    assert not Invitation.objects.exists()
+
+
+def test_attend_staff_row_without_email_is_not_promoted(client, phase_registration):
+    """A CREATED row with no address is one staff are holding back: nobody can receive
+    its badge, so a stranger typing its phone must not activate it (security review
+    2026-12-15). The page is the same neutral one."""
+    row = Invitation.objects.create(
+        kind=Invitation.Kind.BOOTH,
+        guest_name="جناح محجوز",
+        organization="شركة",
+        contact_phone=NORMALIZED,
+        status=Invitation.Status.CREATED,
+    )
+    response = _post(client, kind="booth", organization="شركة", email="stranger@example.com")
+    assert response.status_code == 200
+    assert CONTENT["ATTEND_DUP"] in response.content.decode()
+    row.refresh_from_db()
+    assert row.status == Invitation.Status.CREATED and row.sent_at is None
+    assert not OutboxEmail.objects.exists()
+    assert not AuditLog.objects.filter(action="invitation.claim").exists()
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    [
+        "victim@EXAMPLE.com",
+        "victim@ｅｘａｍｐｌｅ.com",  # full-width letters
+        "victim@ex\u00adample.com",  # soft hyphen
+    ],
+)
+@override_settings(ATTEND_EMAILS_PER_ADDRESS=1)
+def test_attend_email_cap_holds_across_domain_spellings(client, phase_registration, spelling):
+    """Every spelling of a domain that delivers to the same host is stored as one
+    address, so it shares one budget (security review 2026-12-15: each spelling used to
+    be a fresh budget for the same inbox)."""
+    assert _post(client, email="victim@example.com").status_code == 200
+    response = _post(client, email=spelling, phone="0512345679")
+    assert response.status_code == 200
+    assert set(Invitation.objects.values_list("contact_email", flat=True)) == {"victim@example.com"}
+    assert OutboxEmail.objects.count() == 1  # the second badge was created, not emailed
 
 
 @pytest.mark.concurrency
@@ -439,8 +506,8 @@ def test_attend_junk_posts_do_not_use_up_the_network_budget(
 @override_settings(ATTEND_PHONE_ATTEMPTS_PER_DAY=2)
 def test_attend_phone_probing_limited(client, phase_registration):
     """POSTs naming one phone are capped per day (invitations/abuse.py, team audit
-    2026-12-09): the duplicate page may answer "is MY number registered?", but it must
-    not answer it in bulk. The 429 is the same generic rate-limit page either way."""
+    2026-12-09): one number cannot be replayed all day. The 429 is the same generic
+    rate-limit page whether or not the number is registered."""
     assert _post(client).status_code == 200
     assert _post(client).status_code == 200  # second POST (the duplicate) still passes
     response = _post(client)

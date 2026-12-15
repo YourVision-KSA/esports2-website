@@ -110,7 +110,7 @@ def attend(request):
        passed Turnstile, so junk posts cannot use up the budget a whole venue NAT
        shares; unverified floods are Turnstile's and the Cloudflare rule's job.
     5. daily ceilings (invitations/abuse.py, team audit 2026-12-09), also counted only
-       after Turnstile: per phone (slows probing which numbers hold a badge) and per
+       after Turnstile: per phone (stops one number being replayed all day) and per
        network (caps how many badge rows one network can mint per day) → 429
     6. services.register_attendee: the DB constraint caps rows per phone; per address,
        active badges are capped (ATTEND_PER_EMAIL) and badge emails throttled

@@ -174,14 +174,7 @@ def _recover_duplicate(kind: str, phone: str) -> tuple[Invitation | None, bool, 
             return None, False, False
         now = timezone.now()
         update_fields = []
-        if existing.status == Invitation.Status.CREATED:
-            # A staff-created row the person now claims themselves: promote it the way
-            # the creation path (and mark_sent) would, or the emailed QR would read
-            # INVALID at the door — check_in flips only SENT rows (team audit
-            # 2026-12-09). Self-service, like the creation path, so no AuditLog actor.
-            existing.status = Invitation.Status.SENT
-            existing.sent_at = now
-            update_fields += ["status", "sent_at"]
+        promoted = False
         if existing.contact_email:
             recently = (
                 existing.last_emailed_at is not None
@@ -193,8 +186,31 @@ def _recover_duplicate(kind: str, phone: str) -> tuple[Invitation | None, bool, 
                     queue_badge_email(existing)
                     existing.last_emailed_at = now
                     update_fields.append("last_emailed_at")
+                    if existing.status == Invitation.Status.CREATED:
+                        # A staff-created row the person now claims themselves: promote
+                        # it the way the creation path (and mark_sent) would, or the
+                        # emailed QR would read INVALID at the door — check_in flips
+                        # only SENT rows (team audit 2026-12-09). Only together with
+                        # the email: a row staff are holding back with no address, or
+                        # one whose email was throttled, stays as staff left it —
+                        # nobody received a badge, so a stranger typing its phone must
+                        # not be able to activate it (security review 2026-12-15).
+                        existing.status = Invitation.Status.SENT
+                        existing.sent_at = now
+                        update_fields += ["status", "sent_at"]
+                        promoted = True
         if update_fields:
             existing.save(update_fields=[*update_fields, "updated_at"])
+        if promoted:
+            # Every other status change on an invitation is audited (mark_sent, revoke,
+            # check-in); this one is self-service, so the entry carries no actor.
+            audit.record(
+                None,
+                "invitation.claim",
+                existing,
+                before={"status": Invitation.Status.CREATED},
+                after={"status": Invitation.Status.SENT},
+            )
         return existing, False, bool(existing.contact_email)
 
 

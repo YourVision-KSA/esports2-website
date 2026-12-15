@@ -138,6 +138,15 @@ earlier than needed). Dates shift with DEC-01; the **sequence and gates are fixe
   a resend, claiming a staff-created CREATED row promotes it to SENT (its QR used to read
   INVALID at the door), ChoiceField errors in Arabic, and the kind radios in a
   fieldset/legend. 464/464 tests green on Windows, ruff clean, CI green.
+  **Reviewed 2026-12-15** (security, QA over HTTP and code review, each independent) and
+  fixed on the same PR: the form stores one spelling per mail domain, so full-width or
+  soft-hyphen spellings no longer get a fresh email budget each; a staff-created row is
+  promoted only when its badge email is really queued, with an `invitation.claim` audit
+  row; migration 0005 backfills `last_emailed_at` from `sent_at`; the network daily
+  default went from 500 to 3000 (the venue Wi-Fi is one NAT); an over-long booth name
+  shows one error, not two; comments and docs now say the `/attend/` cache counters are
+  per process. Known and accepted: the daily email cap is shared by every badge naming an
+  address (docs/data-model.md → Email throttles).
 
 ## Timeline
 

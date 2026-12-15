@@ -107,8 +107,12 @@ Attendance badges (visitors + booth exhibitors, 2026-12-09;
 | `test_attend_revoked_badge_frees_the_phone` | a REVOKED row's phone can register again → fresh SENT badge (pins ~Q(status='revoked') in the constraint) |
 | `test_attend_duplicate_recovery_skips_revoked_rows` | revoked + active row on one phone → the repeat emails the ACTIVE row's address, never a dead badge link |
 | `test_attend_claiming_staff_created_row_promotes_it_to_sent` | dup against a staff row still in CREATED → promoted to SENT before emailing, so the QR works at the door |
-| `test_attend_phone_probing_limited` | over ATTEND_PHONE_ATTEMPTS_PER_DAY POSTs naming one phone → generic 429 (no bulk "is this number registered?" oracle) |
+| `test_attend_phone_probing_limited` | over ATTEND_PHONE_ATTEMPTS_PER_DAY POSTs naming one phone → generic 429, the same page whether or not the number is registered (one number cannot be replayed all day) |
 | `test_attend_daily_network_creation_ceiling` | over ATTEND_CREATED_PER_NETWORK_DAY verified POSTs from one network → 429, nothing created |
+| `test_attend_resend_window_is_per_badge_not_per_inbox` | two badges on one inbox: a fresh email about one does not swallow the other's resend; moves only one badge's clock, so the old per-address rule fails it |
+| `test_attend_overlong_organization_shows_one_error` | booth with an over-long name → the length error only, not also "enter the name" (QA 2026-12-15) |
+| `test_attend_staff_row_without_email_is_not_promoted` | dup against a CREATED staff row with no address → stays CREATED, nothing emailed, no audit row (security review 2026-12-15) |
+| `test_attend_email_cap_holds_across_domain_spellings` | upper-case, full-width and soft-hyphen spellings of one domain are stored as one address and share one email budget (security review 2026-12-15) |
 | `test_attend_email_bombing_capped_per_address` | over ATTEND_EMAILS_PER_ADDRESS_DAY creations naming one inbox → row created and badge link shown, email skipped, no false "emailed" claim |
 | `test_purge_pii_scrubs_active_attendees` | purge_pii blanks all attendee phones in one UPDATE without tripping the constraint |
 

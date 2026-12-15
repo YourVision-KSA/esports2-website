@@ -63,9 +63,29 @@ class AttendanceForm(forms.Form):
         except ValidationError:
             raise ValidationError(CONTENT["ERR_PHONE_INVALID"]) from None
 
+    def clean_email(self):
+        """Store one spelling per mailbox domain. The per-address caps in
+        invitations/services.py count and lock on this value, and Django's validator
+        accepts domains that differ as strings but deliver to the same host — full-width
+        letters, a soft hyphen anywhere, mixed case. Mail is sent to the IDNA form
+        anyway, so each spelling was a fresh budget for the same inbox (security review
+        2026-12-15). The local part is left as typed: the caps compare it without case."""
+        local, _, domain = self.cleaned_data["email"].rpartition("@")
+        try:
+            domain = domain.encode("idna").decode("ascii").lower()
+        except UnicodeError:
+            raise ValidationError(CONTENT["ERR_EMAIL_INVALID"]) from None
+        return f"{local}@{domain}"
+
     def clean(self):
         cleaned = super().clean()
         # A booth badge without the booth's name is useless at the door.
-        if cleaned.get("kind") == Invitation.Kind.BOOTH and not cleaned.get("organization"):
+        # (Not when the field already failed its own check — an over-long name was
+        # entered, so "enter the name" would be a second, false error: QA 2026-12-15.)
+        if (
+            cleaned.get("kind") == Invitation.Kind.BOOTH
+            and "organization" not in self.errors
+            and not cleaned.get("organization")
+        ):
             self.add_error("organization", CONTENT["ATTEND_ERR_ORG"])
         return cleaned
