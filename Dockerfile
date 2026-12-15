@@ -25,12 +25,17 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 COPY . .
 COPY --from=frontend /app/static/dist/ static/dist/
 
-# Collect hashed static files at build time (SECRET_KEY not needed for this,
-# but Django imports settings — pass harmless build-time values that satisfy the
-# production fail-fast checks; the real values come from Secret Manager at run time).
-RUN SECRET_KEY=build-only SIGNALS_SALT=build-only TURNSTILE_SECRET=build-only \
-    TURNSTILE_SITE_KEY=build-only INTERNAL_TOKEN=build-only ALLOWED_HOSTS=build \
-    SITE_BASE_URL=https://build.invalid CF_ORIGIN_TOKEN=build-only \
+# Collect hashed static files at build time. Django imports the production settings, whose
+# fail-fast checks refuse placeholders and short secrets (security review 2026-12-15), so the
+# build uses a random throwaway value generated inside this one RUN step: it is never written
+# to a layer's files, is not in this file, and is not the runtime value (the real secrets come
+# from Secret Manager at run time). The Turnstile values only have to be non-empty,
+# non-placeholder strings.
+RUN BUILD_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" && \
+    SECRET_KEY="$BUILD_SECRET" SIGNALS_SALT="$BUILD_SECRET" INTERNAL_TOKEN="$BUILD_SECRET" \
+    CF_ORIGIN_TOKEN="$BUILD_SECRET" \
+    TURNSTILE_SECRET=collectstatic-turnstile-secret TURNSTILE_SITE_KEY=collectstatic-site-key \
+    ALLOWED_HOSTS=build SITE_BASE_URL=https://build.example.sa \
     python manage.py collectstatic --noinput
 
 # Run as an unprivileged user, not root (audit 2026-11-13).

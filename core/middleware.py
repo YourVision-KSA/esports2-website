@@ -57,10 +57,34 @@ CONTENT_SECURITY_POLICY = (
 )
 
 
+# Browser features switched off for the whole site (security review 2026-12-15). The only
+# one in use is the camera, for the door QR scanner (frontend/src/scanner.js, /staff/checkin/),
+# and only on our own origin — never in an embedded frame. Features not listed keep the
+# browser default; clipboard-write (the "copy link" button) is deliberately not listed.
+PERMISSIONS_POLICY = ", ".join(
+    [
+        "camera=(self)",
+        "microphone=()",
+        "geolocation=()",
+        "payment=()",
+        "usb=()",
+        "bluetooth=()",
+        "serial=()",
+        "hid=()",
+        "accelerometer=()",
+        "gyroscope=()",
+        "magnetometer=()",
+        "midi=()",
+        "display-capture=()",
+        "interest-cohort=()",
+    ]
+)
+
+
 class SecurityHeadersMiddleware:
-    """Adds Content-Security-Policy unless the response already has one (production only,
-    see esports/settings/production.py). Audit 2026-11-13: until now the CSP existed only
-    as an edge rule, so any path around Cloudflare had none.
+    """Adds Content-Security-Policy and Permissions-Policy unless the response already has
+    them (production only, see esports/settings/production.py). Audit 2026-11-13: until now
+    the CSP existed only as an edge rule, so any path around Cloudflare had none.
 
     Must be the FIRST entry in MIDDLEWARE: a middleware only sees responses produced
     after it in the list, and the origin-shield 403, the https redirect and the CSRF
@@ -72,4 +96,5 @@ class SecurityHeadersMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        response.headers.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
         return response

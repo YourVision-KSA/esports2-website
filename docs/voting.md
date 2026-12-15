@@ -13,7 +13,11 @@ detectable, never claim it is a verified election.
    `CHOICES_PER_BALLOT`) + Turnstile.
 2. POST: verify in this order, cheapest first:
    a. phase == vote (else 403);
-   b. form valid (exact number of choices, all `candidate` games);
+   b. form valid (exact number of choices, all `candidate` games) — checked **before**
+      Turnstile, so a wrong number of ticks never burns the visitor's solved challenge
+      (`services.validate_choices`, called from the view; review 2026-12-15). A choice
+      value that is not a plain number of at most 9 digits is ignored like any other
+      invalid choice, never an error;
    c. voter token present and signature valid (else re-issue and ask to resubmit — one retry);
    d. **Turnstile server-side verification** (siteverify call, ~1s budget, 2s timeout);
    e. insert Ballot inside a transaction — the **unique `token_hash`** turns a duplicate into
@@ -36,6 +40,23 @@ per-network advisory lock, so a parallel wave cannot all pass (security assessme
 2026-11-19, YV-07/YV-34/YV-35). The ASN comes from the `X-Client-ASN` header set by a
 Cloudflare Transform Rule and is trusted only on requests carrying the origin-shield token
 (YV-39; docs/operations.md → Cloudflare checklist 5b).
+
+**Unsolved-ballot ceiling** (review 2026-12-15). Unsolved ballots are held and left out of
+the burst counts, so without a limit of their own a loop of GET + POST with an empty
+Turnstile token stored one held ballot per round, forever. `cast_ballot` now counts the
+network's stored ballots with `turnstile_passed = false` in the last hour, inside the same
+transaction and per-network lock as the classification; at `VOTE_UNSOLVED_PER_NETWORK_HOUR`
+(default 30, env override) it stores nothing, logs one WARNING without any identifier, and
+the view answers with the ordinary VOTE-DONE page, so the visitor (or script) learns
+nothing. The key is the same `network_hash` as every other limit — never a raw IP. It is
+counted **in the database**, like the burst counts and registration's limits (exact, shared
+by every instance, indexed `ip_hash`), not in the per-process cache that `/attend/` and the
+beacon use: this is a vote-integrity limit, and a per-process counter would be multiplied
+by the number of workers and reset on every restart. Solved ballots are never affected.
+The default is sized so a campus NAT riding out a short Turnstile outage (every ballot
+unsolved) is not cut off after a handful; lower it if abuse shows up, raise it if
+`vote_report` shows real voters landing in "turnstile" held.
+| > `VOTE_UNSOLVED_PER_NETWORK_HOUR` (default 30) **stored** ballots from the same network in 1 h that did not pass Turnstile | **nothing is stored**; the visitor sees the same success page |
 | Proof-of-work token missing/invalid (if enabled, see below) | held |
 | Everything clean | counted |
 

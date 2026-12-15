@@ -6,6 +6,9 @@ Misconfiguration fails CLOSED: the app refuses to start (tested in a subprocess 
 core/tests/test_production_settings.py).
 """
 
+import ipaddress
+from urllib.parse import urlsplit
+
 from .base import *  # noqa: F401,F403
 from .base import MIDDLEWARE, env
 
@@ -37,6 +40,35 @@ SESSION_COOKIE_AGE = 60 * 60 * 12
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
+# Logging (security review 2026-12-15). Without a LOGGING setting and with ADMINS empty,
+# Django's only handler for a server error with DEBUG=False is "mail the admins", which
+# goes nowhere: a 500 left no traceback, so the Cloud Error Reporting and severity>=ERROR
+# alert in docs/operations.md → Monitoring never saw it. Everything goes to stderr, which
+# Cloud Run ships to Cloud Logging; the traceback in the record is what Error Reporting groups.
+#   * ADMINS stays EMPTY on purpose: the admin-mail report would carry the request's
+#     POST data (names, phones, emails) by email.
+#   * The console handler prints the message and the traceback only, never request.POST,
+#     headers or cookies. django.request is held at ERROR so 404/400 lines (whose path can
+#     contain a token) are not written at all; the platform request log has status codes.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "plain": {"format": "%(levelname)s %(name)s %(message)s"},
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stderr",
+            "formatter": "plain",
+        },
+    },
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
+    },
+}
+
 # 2FA is mandatory for staff in production (CLAUDE.md hard rule 4).
 REQUIRE_2FA = True
 
@@ -63,6 +95,34 @@ if env("SECRET_KEY") == "dev-only-change-me":
 if env("SIGNALS_SALT") == "dev-only-salt":
     _fail("SIGNALS_SALT is the dev default")
 
+# Secrets must be strong, not merely present (security review 2026-12-15): a value copied
+# from the public Dockerfile ("build-only"), a "dev-only-..." default, or one or two
+# characters would start the site with a guessable signing key or shield token. 32
+# characters after stripping is what `python -c "import secrets; print(secrets.token_urlsafe(32))"`
+# (43 characters) comfortably clears. Cloudflare's own keys have no fixed length, so the
+# Turnstile pair is only checked for the placeholders.
+_MIN_SECRET_LENGTH = 32
+
+
+def _placeholder(value: str) -> bool:
+    value = value.strip()
+    return value == "build-only" or value.startswith("dev-only-")
+
+
+def _require_strong(name: str, value: str) -> None:
+    if _placeholder(value):
+        _fail(f"{name} is a placeholder or dev default")
+    if len(value.strip()) < _MIN_SECRET_LENGTH:
+        _fail(f"{name} must be at least {_MIN_SECRET_LENGTH} characters")
+
+
+_require_strong("SECRET_KEY", env("SECRET_KEY"))
+_require_strong("SIGNALS_SALT", env("SIGNALS_SALT"))
+_require_strong("INTERNAL_TOKEN", env("INTERNAL_TOKEN"))
+for _name in ("TURNSTILE_SECRET", "TURNSTILE_SITE_KEY"):
+    if _placeholder(env(_name)):
+        _fail(f"{_name} is a placeholder or dev default")
+
 # Turnstile: the bot check on the vote AND on registration. "False" in production would
 # silently wave every request through (core/turnstile.py), so it is not an option here.
 if not env.bool("TURNSTILE_ENABLED", default=True):
@@ -75,9 +135,36 @@ if env("TURNSTILE_SECRET").startswith(("1x0000", "2x0000", "3x0000")):
     _fail("TURNSTILE_SECRET is a Cloudflare test key")
 
 # Absolute links in emails and VIP QR codes. Must be the public https origin, no path.
-SITE_BASE_URL = env("SITE_BASE_URL").rstrip("/")
-if not SITE_BASE_URL.startswith("https://") or "127.0.0.1" in SITE_BASE_URL:
-    _fail("SITE_BASE_URL must be the public https:// origin (e.g. https://example.sa)")
+SITE_BASE_URL = env("SITE_BASE_URL").strip().rstrip("/")
+
+
+def _public_https_origin(url: str) -> bool:
+    """https, a real public host (a dotted name, not localhost or a private/loopback IP),
+    and nothing after it: no path, query, fragment or credentials."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+        _ = parts.port  # raises ValueError for a malformed port
+    except ValueError:
+        return False
+    if parts.scheme != "https" or not host:
+        return False
+    if parts.path or parts.query or parts.fragment or parts.username or parts.password:
+        return False
+    if "?" in url or "#" in url:  # an EMPTY query/fragment still makes a bad prefix
+        return False
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return "." in host and host != "localhost" and not host.endswith(".localhost")
+    return address.is_global
+
+
+if not _public_https_origin(SITE_BASE_URL):
+    _fail(
+        "SITE_BASE_URL must be the public https:// origin: a real host, no path or query "
+        "(e.g. https://example.sa)"
+    )
 
 # Origin shield (core/middleware.py). Without it the *.run.app URL skips Cloudflare's rate
 # rules and client_ip() falls back to the socket address. A deployment that is knowingly
@@ -85,3 +172,5 @@ if not SITE_BASE_URL.startswith("https://") or "127.0.0.1" in SITE_BASE_URL:
 CF_ORIGIN_TOKEN = env("CF_ORIGIN_TOKEN", default="")
 if not CF_ORIGIN_TOKEN and not env.bool("ALLOW_NO_ORIGIN_SHIELD", default=False):
     _fail("CF_ORIGIN_TOKEN is not set (set ALLOW_NO_ORIGIN_SHIELD=True only for staging)")
+if CF_ORIGIN_TOKEN:  # a set shield token is a secret: " " or "x" would be a guessable one
+    _require_strong("CF_ORIGIN_TOKEN", CF_ORIGIN_TOKEN)

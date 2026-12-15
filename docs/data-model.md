@@ -156,6 +156,11 @@ seats, the rest = player2 seats), so lone players land in different quarters/hal
   arrives (at draw time or through `enter_result` / a correction), `services._propagate`
   marks the match `forfeit` with that player as winner and moves them on, recursively.
   The audit row of the result that triggered it lists these in `after.auto_forfeits`.
+- A referee never resolves a bye or an empty side: `enter_result` refuses a match that
+  does not have both players (the page shows STAFF-ERR-SAVE), and `_propagate` refuses to
+  write a winner into a match that is already decided — only a pending match, or a bye
+  (which is rewritten when a correction changes who advances), accepts one (review
+  2026-12-15).
 - `correct_result` treats byes as "not played": it looks past them to the first real
   downstream match and refuses only if that one is no longer `pending`.
 - Public page and print sheets show void matches dimmed (`void` / `print-void`, empty

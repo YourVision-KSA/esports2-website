@@ -200,6 +200,15 @@ filter).
 |---|---|
 | `core/tests/test_rehearsal_2026_12_07.py` | badge name has its own dark colour (not the global white h1); CSRF failure renders the Arabic themed 403 (no-store, link back to the form) on register, vote and staff pages; permission denial says "no permission" and links to `/staff/` (staff paths) or home; home CTAs follow the phase (EVENT/ARCHIVE point to the bracket, no `#join` panel or "REGISTER NOW" rail); wrong number of vote ticks names the count and keeps the ticks; Turnstile widget only when enabled (vote); phone error is phone-specific, sits under the phone input, and the input has `type=tel`/`inputmode`/`dir`/`autocomplete`; byes are labelled «تأهّل مباشر» (public + print + live-script label) while a real forfeit keeps «انسحاب»; waitlisted manage page has a clock icon, confirmed keeps the tick; manage-link copy button ships `hidden` and is wired from `main.js` |
 
+## Security gate 2026-12-15
+
+| Test file | Covers |
+|---|---|
+| `invitations/tests/test_security_2026_12_15.py` | malformed `/invite/<token>/`, `/badge/` and `/r/<token>/…` (NUL byte, spaces, 65 characters) give the same 404 as an unknown token; door lookup and both confirm kinds with a NUL or 5,000-character token, and a NUL in `?q=`, answer CHECKIN-INVALID instead of a 500; real tokens and the search still work; player manage tokens are hashed before the lookup (no bug there) |
+| `voting/tests/test_security_2026_12_15.py` | a 5,000-digit `choices` value is a normal bad ballot (400, not a 500); wrong number of ticks does not call Turnstile (docs/voting.md order) while a valid ballot still does; no cookie + bad ticks still sets one; the unsolved-ballot ceiling stores nothing above `VOTE_UNSOLVED_PER_NETWORK_HOUR` per network per hour, shows the same page, leaves other networks and solved ballots alone, forgets ballots older than an hour, stores only the network hash |
+| `bracket/tests/test_security_2026_12_15.py` | malformed `match_id` re-shows the page with STAFF-ERR-SAVE, an unknown well-formed one is a 404; a hand-made POST cannot finish a match with one player; a feeder's result cannot overwrite a match that is already decided (whole transaction rolls back); normal play-through still advances |
+| `core/tests/test_production_settings.py` (extended) | `build-only`, `dev-only-*`, empty, 1-character, blank and under-32-character `SECRET_KEY` / `SIGNALS_SALT` / `INTERNAL_TOKEN` / `CF_ORIGIN_TOKEN` stop startup; Turnstile placeholders too; `SITE_BASE_URL` with a path, query, fragment, userinfo, localhost, private/loopback IP or a dotless host stops startup; the Dockerfile's collectstatic values satisfy those checks and are not `build-only`; an unhandled exception under production settings logs an ERROR with traceback to stderr while ADMINS stays empty and no form data appears; `Permissions-Policy` allows only the door camera and the scanner uses nothing else; `LOGIN_REDIRECT_URL` is the staff home; `gha-creds-*.json` is in `.dockerignore` and `.gitignore` |
+
 ## CI (GitHub Actions)
 
 - Job 1: ruff check + format check.

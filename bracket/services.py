@@ -51,9 +51,16 @@ def _propagate(match: Match, registration) -> list[int]:
         return []
     nxt = Match.objects.select_for_update().get(pk=match.next_match_id)
     field = "player1" if match.next_slot == 1 else "player2"
-    setattr(nxt, field, registration)
     all_matches = list(Match.objects.filter(game_id=nxt.game_id))
-    if not _is_bye(nxt, all_matches, void_match_ids(all_matches)):
+    is_bye = _is_bye(nxt, all_matches, void_match_ids(all_matches))
+    # A winner may only be written into a match that has not been played. A bye match is
+    # `forfeit` by design and is rewritten when a correction changes who advances; any other
+    # match that is not pending already has a result, and overwriting a slot there would
+    # change a finished match (security review 2026-12-15).
+    if nxt.status != Match.Status.PENDING and not is_bye:
+        raise ValidationError("next match is already decided")
+    setattr(nxt, field, registration)
+    if not is_bye:
         nxt.save(update_fields=[field])
         return []
     nxt.winner, nxt.status = registration, Match.Status.FORFEIT
@@ -78,6 +85,11 @@ def enter_result(match: Match, winner, score_text: str, actor) -> Match:
         match = Match.objects.select_for_update().get(pk=match.pk)
         if match.status != Match.Status.PENDING:
             raise ValidationError("match is not pending")
+        # A referee only records a match that has both players. Byes are resolved by the
+        # draw / _propagate (forfeit), never by a referee: a pending match with an empty
+        # side is waiting for a feeder (or is void), so a hand-made POST must not finish it.
+        if not (match.player1_id and match.player2_id):
+            raise ValidationError("match does not have both players yet")
         if winner.pk not in (match.player1_id, match.player2_id):
             raise ValidationError("winner must be one of the participants")
         before = {"winner": match.winner_id, "score": match.score_text, "status": match.status}
