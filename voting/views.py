@@ -106,7 +106,24 @@ def vote(request):
     if request.method == "POST":
         # isdecimal(), not isdigit(): "²".isdigit() is True but int("²") raises → was a 500
         # (audit 2026-11-13). Arabic-Indic digits are decimal and int() accepts them.
-        choice_ids = [int(v) for v in request.POST.getlist("choices") if v.isdecimal()]
+        # len <= 9: int() refuses a string of more than 4300 digits (a 500 before Turnstile);
+        # real game ids are far below 10**9, and anything longer is not a game anyway.
+        choice_ids = [
+            int(v) for v in request.POST.getlist("choices") if v.isdecimal() and len(v) <= 9
+        ]
+
+        # docs/voting.md flow step 2b: the ballot's shape is checked BEFORE the Turnstile
+        # token is spent, so a wrong number of ticks lets the visitor fix it and resend
+        # with the same solved challenge instead of burning it.
+        try:
+            services.validate_choices(choice_ids)
+        except services.InvalidChoices:
+            response = _form_page(
+                request, games, error_key="VOTE_COUNT", checked=choice_ids, status=400
+            )
+            if not token:
+                _set_voter_cookie(response, secrets.token_urlsafe(16))
+            return response
 
         if not token:
             # Cookie missing/invalid: re-issue and ask to resubmit (one retry). The ticks
@@ -136,7 +153,8 @@ def vote(request):
             return _form_page(
                 request, games, error_key="VOTE_COUNT", checked=choice_ids, status=400
             )
-        # Held ballots see the same success page (docs/voting.md).
+        # Held ballots, and ballots dropped by the unsolved ceiling (cast_ballot returns
+        # None), see the same success page (docs/voting.md).
         return render(request, "voting/done.html", {"message_key": "VOTE_DONE"})
 
     # GET: issue the token cookie if the browser has none.

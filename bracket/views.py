@@ -117,7 +117,15 @@ def staff_results(request):
     back = redirect(request.path + (f"?{urlencode({'game': game_slug})}" if game_slug else ""))
 
     if request.method == "POST":
-        match = get_object_or_404(Match, pk=request.POST.get("match_id"))
+        match_id = request.POST.get("match_id", "")
+        # A hand-made POST can send anything: "abc" used to reach int() inside the ORM
+        # and was a 500 (security review 2026-12-15). Not a plain number = the same
+        # "could not save" message as a stale form; a well-formed id that does not exist
+        # stays a 404.
+        if not (match_id.isascii() and match_id.isdecimal() and len(match_id) <= 9):
+            messages.error(request, CONTENT["STAFF_ERR_SAVE"])
+            return back
+        match = get_object_or_404(Match, pk=int(match_id))
         participants = {str(match.player1_id): match.player1, str(match.player2_id): match.player2}
         winner = participants.get(request.POST.get("winner_id", ""))
         if winner is None:

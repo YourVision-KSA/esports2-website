@@ -13,7 +13,7 @@ from django.views.decorators.cache import never_cache
 
 from core import audit, privacy, qr, turnstile
 from core.phases import Phase, require_phase
-from core.security import client_ip
+from core.security import client_ip, is_token
 from core.staff import printed_at, staff_page
 from core.views import phase_closed
 
@@ -173,8 +173,12 @@ def attend(request):
 
 
 def _token_from(raw: str) -> str:
-    """Accept a bare token or the full invite URL (what a QR code contains)."""
-    return raw.strip().rstrip("/").split("/")[-1]
+    """Accept a bare token or the full invite URL (what a QR code contains). Anything that
+    does not have the shape of a token (a NUL byte, a very long string, odd characters) comes
+    back as "" — the callers treat that as "no such token", the same "invalid" answer as an
+    unknown one, instead of sending it to PostgreSQL (security review 2026-12-15)."""
+    token = raw.strip().rstrip("/").split("/")[-1]
+    return token if is_token(token) else ""
 
 
 @never_cache
@@ -218,6 +222,12 @@ def staff_checkin(request):
 
     query = request.GET.get("q", "").strip()
     guests = Invitation.objects.none()
+    if "\x00" in query:
+        # PostgreSQL cannot compare text containing a NUL byte (it was a 500). Same
+        # "invalid" answer as a bad token; nothing is searched.
+        query = ""
+        if result is None:
+            result = services.CheckInResult.INVALID
     if query:
         guests = Invitation.objects.filter(
             Q(guest_name__icontains=query) | Q(organization__icontains=query)

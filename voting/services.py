@@ -4,6 +4,7 @@ Classification sets status counted/held with cheap synchronous checks only.
 HELD is a review bucket, not a rejection: the voter sees the same success page.
 """
 
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -16,6 +17,8 @@ from core.security import hmac_hash, network_hash, token_hash
 from .asns import DATACENTER_ASNS
 from .models import Ballot, BallotChoice
 
+log = logging.getLogger(__name__)
+
 
 class AlreadyVoted(Exception):
     pass
@@ -23,6 +26,35 @@ class AlreadyVoted(Exception):
 
 class InvalidChoices(Exception):
     pass
+
+
+def validate_choices(choice_ids: list[int]) -> list[Game]:
+    """The ballot's games, or InvalidChoices: exact count, all candidate games
+    (docs/voting.md flow step 2b). The view calls this BEFORE it spends the visitor's
+    Turnstile token; cast_ballot calls it again so the rule holds for any caller."""
+    games = list(Game.objects.filter(pk__in=choice_ids, status=Game.Status.CANDIDATE))
+    if (
+        len(set(choice_ids)) != settings.CHOICES_PER_BALLOT
+        or len(games) != settings.CHOICES_PER_BALLOT
+    ):
+        raise InvalidChoices
+    return games
+
+
+def unsolved_ceiling_reached(ip_hash: str, now=None) -> bool:
+    """True when this network has already stored VOTE_UNSOLVED_PER_NETWORK_HOUR ballots
+    in the last hour that did NOT pass Turnstile. Such ballots are HELD and excluded from
+    the burst counts (see classify), so without this ceiling nothing limited how many a
+    visitor who never solves the challenge could store (security review 2026-12-15).
+
+    Counted in the database like the other vote limits (plain count on the indexed
+    ip_hash column, exact, shared by every instance). Call it inside cast_ballot's
+    transaction after the per-network lock, so parallel posts cannot all slip under it."""
+    now = now or timezone.now()
+    unsolved = Ballot.objects.filter(
+        ip_hash=ip_hash, turnstile_passed=False, created_at__gte=now - timedelta(hours=1)
+    )
+    return unsolved.count() >= settings.VOTE_UNSOLVED_PER_NETWORK_HOUR
 
 
 def classify(
@@ -82,16 +114,13 @@ def cast_ballot(
     ip: str,
     ua: str,
     asn: int | None = None,
-) -> Ballot:
+) -> Ballot | None:
     """Create the ballot + choices atomically. Raises AlreadyVoted on a duplicate
-    token (the unique token_hash turns the race into an IntegrityError)."""
-    # Validate choices: exact count, all candidate games (docs/voting.md 2b).
-    games = list(Game.objects.filter(pk__in=choice_ids, status=Game.Status.CANDIDATE))
-    if (
-        len(set(choice_ids)) != settings.CHOICES_PER_BALLOT
-        or len(games) != settings.CHOICES_PER_BALLOT
-    ):
-        raise InvalidChoices
+    token (the unique token_hash turns the race into an IntegrityError).
+
+    Returns None when nothing was stored because the network is over its ceiling of
+    unsolved ballots (unsolved_ceiling_reached); the caller shows the usual success page."""
+    games = validate_choices(choice_ids)  # docs/voting.md 2b
 
     # ip_hash is the HMAC of the client NETWORK (IPv4 address / IPv6 /64), so rotating
     # IPv6 addresses inside one line does not dodge the burst limits (YV-07).
@@ -101,6 +130,9 @@ def cast_ballot(
             # Lock, THEN count, THEN insert — all in one transaction (YV-35). Under READ
             # COMMITTED each count sees every ballot committed by an earlier lock holder.
             _lock_network(ip_h)
+            if turnstile_ok is not True and unsolved_ceiling_reached(ip_h):
+                log.warning("vote: unsolved-ballot ceiling reached, ballot not stored")
+                return None
             status, held_reason = classify(
                 turnstile_ok=turnstile_ok, asn=asn, ip_hash=ip_h, ua_hash=ua_h
             )
