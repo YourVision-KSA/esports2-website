@@ -50,6 +50,7 @@ INVALID_LOGIN = (
     "Please enter the correct username, password, and authentication code for a staff "
     "account. All fields may be case-sensitive."
 )
+CODE_LABEL = "Authentication code (6 digits from your authenticator app):"
 THROTTLED = "Too many failed sign-in attempts. Please wait a few minutes and try again."
 
 
@@ -90,8 +91,8 @@ class _CodeInput(forms.TextInput):
 class StaffLoginForm(AdminAuthenticationForm):
     """Admin login form; installed on admin.site in esports/urls.py.
 
-    Field names match django-otp's admin login template (otp/admin111/login.html), which
-    OTPAdminSite renders in production. otp_device is optional: with none chosen, the
+    Rendered by templates/core/staff_login.html (set as admin.site.login_template in
+    esports/urls.py), which shows username, password and the code on ONE page. otp_device is optional: with none chosen, the
     code is checked against the user's confirmed devices (staff have exactly one TOTP
     device — core/management/commands/enroll_totp.py)."""
 
@@ -99,7 +100,14 @@ class StaffLoginForm(AdminAuthenticationForm):
     otp_token = forms.CharField(
         required=False, widget=_CodeInput(attrs={"autocomplete": "one-time-code"})
     )
-    otp_challenge = forms.CharField(required=False)  # the template's button; unused
+    otp_challenge = forms.CharField(required=False)  # django-otp's button; unused
+
+    # templates/core/staff_login.html shows the code field from the first page view.
+    code_label = CODE_LABEL
+
+    @property
+    def requires_code(self) -> bool:
+        return settings.REQUIRE_2FA
 
     error_messages = {
         **AdminAuthenticationForm.error_messages,

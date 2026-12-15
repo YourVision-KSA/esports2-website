@@ -114,12 +114,16 @@ def _code(device):
 
 
 @pytest.fixture
-def otp_login_page(monkeypatch):
-    """Production renders django-otp's admin login template (OTPAdminSite); use it here
-    too, because that template is what showed the device list after a right password."""
+def otp_login_page():
+    """The login page staff really get: esports/urls.py installs it on admin.site. Nothing
+    is patched here (patching before the URLconf is first imported would restore the
+    attribute to None afterwards and silently switch later tests to another page); the
+    fixture only fails loudly if that default is ever removed."""
     from django.contrib import admin
 
-    monkeypatch.setattr(admin.site, "login_template", "otp/admin111/login.html")
+    import esports.urls  # noqa: F401  (sets admin.site.login_template)
+
+    assert admin.site.login_template == "core/staff_login.html"
 
 
 def _login(client, username, password, code="", ip="198.51.100.10"):
@@ -246,3 +250,42 @@ def test_invalid_beacons_do_not_use_up_the_network_allowance(client):
     assert _beacon(client, ip).status_code == 204
     assert _beacon(client, ip).status_code == 429
     assert TierStat.objects.get(outcome="mid", device="mobile").count >= 2
+
+
+# ---------------------------------------------------------------------------------
+# The login PAGE itself (QA 2026-12-15): every test above posts the fields directly, so
+# none of them noticed that the page staff were given had no code field at all.
+# ---------------------------------------------------------------------------------
+
+
+def _input_names(html):
+    return set(re.findall(r'<input[^>]*\bname="([^"]+)"', html))
+
+
+@override_settings(REQUIRE_2FA=True)
+def test_staff_login_page_has_the_code_field_before_any_password_is_typed(client, db):
+    """No fixture here on purpose: this is the template esports/urls.py installs."""
+    html = client.get("/staff/login/?next=/staff/").content.decode()
+    assert {"username", "password", "otp_token"} <= _input_names(html)
+    assert 'autocomplete="one-time-code"' in html
+    assert "otp_device" not in html and "otp_challenge" not in html
+
+
+@override_settings(REQUIRE_2FA=True)
+def test_staff_can_sign_in_using_only_the_fields_the_page_shows(client, staff_user):
+    """Fill what the page offers — nothing else — and the session must be signed in."""
+    _, device = staff_user
+    names = _input_names(client.get("/staff/login/?next=/staff/").content.decode())
+    typed = {"username": "referee", "password": PASSWORD, "otp_token": _code(device)}
+    response = client.post(
+        "/staff/login/?next=/staff/",
+        {k: v for k, v in {**typed, "next": "/staff/"}.items() if k in names},
+    )
+    assert response.status_code == 302 and response["Location"] == "/staff/"
+    assert "_auth_user_id" in client.session
+
+
+@override_settings(REQUIRE_2FA=False)
+def test_staff_login_page_has_no_code_field_when_2fa_is_off(client, db):
+    html = client.get("/staff/login/").content.decode()
+    assert "otp_token" not in _input_names(html)
