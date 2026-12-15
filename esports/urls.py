@@ -22,6 +22,10 @@ if settings.REQUIRE_2FA:
 from core.staff_login import StaffLoginForm  # noqa: E402
 
 admin.site.login_form = StaffLoginForm
+# django-otp's login template shows the code field only after a correct password, which
+# this one-step form never reaches: with it, the page had no code field and nobody could
+# sign in while 2FA was on (QA 2026-12-15).
+admin.site.login_template = "core/staff_login.html"
 
 urlpatterns = [
     path("", core_views.home, name="home"),

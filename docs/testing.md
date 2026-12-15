@@ -207,3 +207,12 @@ filter).
   marks. Fail the build on any failure.
 - Job 3 (later): `npm run build` + budget check (bundle gzip size ≤ 250 KB, fail if over).
 - Runs on every push/PR to `main`. Deploy workflow (operations.md) requires green CI.
+
+### Staff login page (QA 2026-12-15)
+
+| Test | Pins |
+|---|---|
+| `test_staff_login_page_has_the_code_field_before_any_password_is_typed` | with 2FA on, GET `/staff/login/` shows username, password and the code field (no device list, no challenge button) — the page the URLconf really installs, not a posted form |
+| `test_staff_can_sign_in_using_only_the_fields_the_page_shows` | filling only the inputs present on the page signs a staff user in |
+| `test_staff_login_page_has_no_code_field_when_2fa_is_off` | local runs without 2FA show no code field |
+
