@@ -1016,3 +1016,17 @@ fieldset.field-kind { border: 0; padding: 0; margin: 0 0 14px; }
   .print-sheet:last-child { break-after: auto; }
   .print-landscape { page: bracket-sheet; }
 }
+
+/* Keyboard focus on the cut-corner buttons. Their clip-path also clips the page-wide
+   outline (it sits outside the box), so focus was invisible on every primary action.
+   An inset ring in the button's own text colour stays inside the shape (9.85:1 on the
+   accent). Buttons that drop the clip keep the normal gold ring. */
+.btn-primary:focus-visible, .nav .cta:focus-visible,
+button[type="submit"]:focus-visible, .btn-scan:focus-visible {
+  outline: 2px solid var(--ink); outline-offset: -6px;
+}
+button[type="submit"].btn-link:focus-visible, .btn-link:focus-visible,
+button[type="submit"].btn-secondary-sm:focus-visible, .btn-secondary-sm:focus-visible,
+.btn-scan-stop:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 3px;
+}
