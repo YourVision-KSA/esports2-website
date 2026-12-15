@@ -109,6 +109,11 @@ invalidation records reason + actor.
   var, generated once, **deleted at end of life** (making hashes permanently unlinkable).
 - No cookies on the cached public pages; the voter cookie is set only by `/vote/`.
 - Strip the `signals` JSON 14 days after close (keep status, hashes, reasons for audit).
+  The kept hashes (`ip_hash`, `ua_hash`, `token_hash`) and `asn` are not deleted by the
+  strip or by `purge_pii`: they stay until `SIGNALS_SALT` is deleted at end of life, which is
+  what unlinks them (data-model.md → Retention). The privacy notice says exactly that in
+  S7-P2 («البصمات المتبقية … عند حذف المفتاح السرّي»); a reader who takes «نحذف البيانات
+  المؤقتة» to include the hashes would be wrong, which is flagged for the owner.
 - Mention the vote data handling in the privacy notice.
 
 ## Residual risk (accepted by owner, 2026-10)
