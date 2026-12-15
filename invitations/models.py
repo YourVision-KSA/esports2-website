@@ -34,6 +34,10 @@ class Invitation(models.Model):
     token = models.CharField(max_length=48, unique=True, default=new_invite_token)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.CREATED)
     sent_at = models.DateTimeField(null=True, blank=True)
+    # When the attendance badge email was last queued for THIS row. The resend throttle
+    # keys on it (invitations/services.py): an email about a different badge sharing
+    # the same inbox must not swallow this badge's resend (team audit 2026-12-09).
+    last_emailed_at = models.DateTimeField(null=True, blank=True)
     checked_in_at = models.DateTimeField(null=True, blank=True)
     checked_in_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL

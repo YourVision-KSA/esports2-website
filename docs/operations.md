@@ -82,9 +82,11 @@ registrations and brackets continuously from first deploy.
    POST `/beacon/*` 6/min/IP → block (keeps the anonymous 3D counters honest).
    The app has its own limits too — they hold even if an edge rule is missing:
    registration (registration/abuse.py, `REG_*`), attendance (invitations/abuse.py,
-   `ATTEND_PER_NETWORK_10MIN`, counted only for Turnstile-verified POSTs; per address
-   `ATTEND_PER_EMAIL` active badges and `ATTEND_EMAILS_PER_ADDRESS` badge emails per
-   15 min in invitations/services.py; and the per-phone DB constraint), vote bursts (`VOTE_*`),
+   `ATTEND_PER_NETWORK_10MIN` + the daily ceilings `ATTEND_PHONE_ATTEMPTS_PER_DAY` and
+   `ATTEND_CREATED_PER_NETWORK_DAY` (team audit 2026-12-09), all counted only for
+   Turnstile-verified POSTs; per address `ATTEND_PER_EMAIL` active badges and
+   `ATTEND_EMAILS_PER_ADDRESS` / `ATTEND_EMAILS_PER_ADDRESS_DAY` badge emails per 15 min
+   / per day in invitations/services.py; and the per-phone DB constraint), vote bursts (`VOTE_*`),
    staff login (core/staff_login.py, `STAFF_LOGIN_*`) and the beacon
    (`BEACON_PER_NETWORK_10MIN`, per network per 10 min, in process memory → 429). All
    app limits count per client network: the address for IPv4, the /64 for IPv6.

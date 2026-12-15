@@ -174,6 +174,7 @@ seats, the rest = player2 seats), so lone players land in different quarters/hal
 | token | **unique**, ≥128-bit urlsafe random; QR encodes `https://<domain>/invite/<token>` |
 | status | `created` → `sent` → `checked_in` \| `revoked`. Self-service rows are born `sent` (their confirmation email is queued in the same transaction, and only SENT badges check in) |
 | sent_at / checked_in_at | datetimes |
+| last_emailed_at | when the badge email was last queued for THIS row (per-badge resend window, team audit 2026-12-09) |
 | checked_in_by | FK → staff user |
 
 **uniq_active_attendee_phone**: partial unique constraint on (kind, contact_phone) for
@@ -181,12 +182,23 @@ kind ∈ {visitor, booth}, status ≠ revoked **and contact_phone ≠ ''** — t
 `/attend/` posts with the same phone cannot both create a row. Empty phones are exempt
 (review 2026-12-09): staff may record walk-in visitors without one, and purge_pii blanks
 every contact_phone in a single UPDATE. The repeat submitter never sees the existing
-badge link; the stored email gets it again (at most once per 15 minutes — the resend
-throttle in services.py; no credential oracle via phone numbers).
+badge link; the stored email gets it again (no credential oracle via phone numbers).
+
+**Email throttles** (reviews 2026-12-09/2026-12-13; team audit 2026-12-09, services.py):
+the resend window is per BADGE (`last_emailed_at`, checked and queued under
+`select_for_update` so N simultaneous repeats queue one email, not N) — an email about a
+different badge sharing the inbox doesn't swallow this badge's resend. On top of that,
+one ADDRESS receives at most `ATTEND_EMAILS_PER_ADDRESS` badge emails per 15 minutes and
+`ATTEND_EMAILS_PER_ADDRESS_DAY` per day, counted in OutboxEmail rows under the
+per-address advisory lock — the creation path checks this too, so rotating fresh phone
+numbers past the constraint cannot bomb a typed inbox (the row is still created and the
+badge link still shown on screen; only the email is skipped). A repeat against a staff
+row still in `created` promotes it to `sent` (with sent_at) before emailing, or the
+emailed QR would read INVALID at the door.
 
 Status changes happen only in invitations/services.py (check_in, mark_sent, revoke,
 undo_checkin — each a conditional update + AuditLog row; register_attendee creates
-self-service rows). The admin form shows status read-only. Door staff need only the
+self-service rows and promotes a claimed staff-created row). The admin form shows status read-only. Door staff need only the
 `checkin_invitation` permission. The printed VIP list (`/staff/print/vips/`) stays
 kind=vip only.
 

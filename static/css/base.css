@@ -926,6 +926,8 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
 .badge-qr svg { width: 100%; height: 100%; display: block; }
 .badge-hint { font-size: 11px; color: #5A6A80; margin: 4px 0 0; }
 /* ---- /attend/ — attendance registration (visitors + booth exhibitors) ---- */
+fieldset.field-kind { border: 0; padding: 0; margin: 0 0 14px; }
+.field-kind legend { font-weight: 600; font-size: 14px; padding: 0; }
 .field-kind > div { display: flex; gap: 22px; flex-wrap: wrap; }
 .field-kind > div div { display: flex; align-items: center; gap: 8px; }
 .field-kind input[type="radio"] { width: auto; accent-color: var(--accent); }

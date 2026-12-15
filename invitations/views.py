@@ -109,9 +109,12 @@ def attend(request):
     4. per-network ceiling (invitations/abuse.py) → 429. Counted only for POSTs that
        passed Turnstile, so junk posts cannot use up the budget a whole venue NAT
        shares; unverified floods are Turnstile's and the Cloudflare rule's job.
-    5. services.register_attendee: the DB constraint caps rows per phone; per address,
+    5. daily ceilings (invitations/abuse.py, team audit 2026-12-09), also counted only
+       after Turnstile: per phone (slows probing which numbers hold a badge) and per
+       network (caps how many badge rows one network can mint per day) → 429
+    6. services.register_attendee: the DB constraint caps rows per phone; per address,
        active badges are capped (ATTEND_PER_EMAIL) and badge emails throttled
-       (RESEND_WINDOW, ATTEND_EMAILS_PER_ADDRESS)
+       (RESEND_WINDOW, ATTEND_EMAILS_PER_ADDRESS, ATTEND_EMAILS_PER_ADDRESS_DAY)
 
     The success page shows the badge link ONCE, on creation, to the person who just
     typed their own data. A repeat registration shows one neutral message whether or
@@ -137,6 +140,11 @@ def attend(request):
         return _attend_form_page(request, form, status=400, error_key="ERR_RETRY")
 
     if not abuse.attend_allowed(request):
+        return _attend_form_page(request, form, status=429, error_key="REG_RATE_LIMITED")
+
+    # The 429 is the same generic rate-limit page as above either way: it must not
+    # reveal whether the probed number is registered (team audit 2026-12-09).
+    if not abuse.phone_allowed(form.cleaned_data["phone"]) or not abuse.creation_allowed(request):
         return _attend_form_page(request, form, status=429, error_key="REG_RATE_LIMITED")
 
     try:
