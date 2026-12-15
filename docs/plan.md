@@ -127,6 +127,19 @@ earlier than needed). Dates shift with DEC-01; the **sequence and gates are fixe
   DEC-01/04/05 and on the 7 privacy-notice placeholders (`manage.py check_privacy`), which
   keep both `/register/` and `/attend/` closed. The footer's social links are still `#`.
 
+- **2026-12-15** — Read-only **supervisor** role (owner request: a colleague who can watch
+  the event without being an admin). New Django group `supervisor` from `setup_roles`
+  (eight `view_*` permissions: games, players, registrations, ballots, invitations,
+  matches, audit log); same `/staff/` admin and TOTP as everyone, no new pages. Contact
+  details, tokens and links are hidden from every non-superuser and all actions/exports
+  are removed for them (`SupervisorSafeMixin`). Two existing holes closed while checking
+  the admin classes: ballot bulk actions (count/hold/invalidate) ran for any user who could
+  open the list, and any local field could be used as a changelist filter in the URL
+  (`?phone__startswith=`), which confirms a phone, email or token. One rule changed on
+  purpose: the Invitation admin used to be closed to everyone but superusers; view is now a
+  plain permission, still without contact details, and add/change stay superuser-only.
+  Steps to create the account: docs/operations.md. Tests 470 → 561.
+
 - **2026-12-15** — Attendance hardening (**PR #46, reviewed and merged 2026-12-15**): the 2026-12-09
   team-audit work that had stayed uncommitted on Hussein's machine was reconciled onto
   `main` on top of the 2026-12-13 merge fixes without reverting any of them

@@ -49,7 +49,7 @@ registrations and brackets continuously from first deploy.
    URL to anything but a terminal (or `--url-file PATH`, a new 0600 file — delete it after
    scanning; the command creates the file before it touches the device, so a path that
    cannot be written changes nothing). Enrollment is required because OTPAdminSite refuses login without a confirmed
-   device. Then `python manage.py setup_roles` (groups referee/door with their narrow
+   device. Then `python manage.py setup_roles` (groups referee/door/supervisor with their narrow
    permissions — **re-run it after every upgrade**, it replaces the groups' permissions)
    and create the staff users (roster: DEC-11). Rotate a compromised device with
    `enroll_totp <username> --replace`. **If a secret was ever logged** (an older runbook
@@ -66,6 +66,32 @@ registrations and brackets continuously from first deploy.
    Likewise a one-off job `python manage.py strip_vote_signals` 14 days after the vote
    closes (it refuses earlier) — the privacy notice promises this.
 10. Domain mapping or a Cloudflare-proxied CNAME to the Cloud Run URL.
+
+### Creating a supervisor account (read-only colleague)
+
+`createsuperuser` is **not** the way: it makes a full admin. A supervisor is an ordinary
+staff user in the `supervisor` group. From a staff laptop, same setup as step 8 above
+(Cloud SQL Auth Proxy, `DATABASE_URL` pointing at it in that terminal only):
+
+1. `python manage.py setup_roles` — creates or refreshes the groups; safe to re-run.
+2. Sign in to `/staff/` as an admin, open **Users → Add user**, enter a username and a
+   strong password, **Save**. On the next page tick **Staff status** (without it the user
+   cannot sign in to the admin), leave **Superuser status** unticked, choose group
+   **supervisor** and save. Do not add any other group or permission.
+3. `python manage.py enroll_totp <username>` in an interactive terminal (or `--url-file
+   PATH`, then delete the file). The admin refuses a login without a confirmed device. Give
+   the otpauth:// URL (or the key) to the colleague privately, not in chat history that is
+   kept; give the password through a different channel.
+4. Check once: sign in as the new user at `/staff/`. The menu shows Games, Players,
+   Registrations, Ballots, Invitations, Matches and Audit logs; there is no Users, Groups,
+   Site config or Outbox; pages carry no phone, email or link; the list pages have no
+   action menu.
+5. Remove access: untick **Active** on the user (the account and the audit trail stay).
+   Re-run `setup_roles` after every upgrade, as for the other groups.
+
+A supervisor sees names, gamer tags, organisation, game, status and timestamps. If the
+owner wants a colleague to see contact details, that colleague needs to be an admin — there
+is deliberately no middle role.
 
 ## Cloudflare checklist
 
