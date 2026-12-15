@@ -92,7 +92,8 @@ class StaffLoginForm(AdminAuthenticationForm):
     """Admin login form; installed on admin.site in esports/urls.py.
 
     Rendered by templates/core/staff_login.html (set as admin.site.login_template in
-    esports/urls.py), which shows username, password and the code on ONE page. otp_device is optional: with none chosen, the
+    esports/urls.py), which shows username, password and the code on ONE page.
+    otp_device is optional (the page does not offer it): with none chosen, the
     code is checked against the user's confirmed devices (staff have exactly one TOTP
     device — core/management/commands/enroll_totp.py)."""
 
