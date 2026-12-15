@@ -121,6 +121,31 @@ class SupervisorSafeMixin:
         return super().lookup_allowed(lookup, value, request)
 
 
+class SuperuserOnlyMixin:
+    """Closes an admin to everyone but superusers, whatever permissions a group holds
+    (security review 2026-12-15, L4). For the two admins no role should ever open: queued
+    emails carry manage and badge links, and SiteConfig opens and closes the event's
+    phases. Without this, one mistaken view_* grant in the Groups page exposes them."""
+
+    def _allowed(self, request) -> bool:
+        return request.user.is_active and request.user.is_superuser
+
+    def has_module_permission(self, request):
+        return self._allowed(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._allowed(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self._allowed(request) and super().has_change_permission(request, obj)
+
+    def has_add_permission(self, request):
+        return self._allowed(request) and super().has_add_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return self._allowed(request) and super().has_delete_permission(request, obj)
+
+
 @admin.register(Game)
 class GameAdmin(admin.ModelAdmin):
     list_display = ("slug", "name_ar", "status", "seats", "waitlist_cap", "display_order")
@@ -164,7 +189,7 @@ class SiteConfigForm(forms.ModelForm):
 
 
 @admin.register(SiteConfig)
-class SiteConfigAdmin(admin.ModelAdmin):
+class SiteConfigAdmin(SuperuserOnlyMixin, admin.ModelAdmin):
     """The phase switch. Every change is audit-logged; only one row ever exists."""
 
     form = SiteConfigForm
@@ -210,7 +235,7 @@ class AuditLogAdmin(SupervisorSafeMixin, admin.ModelAdmin):
 
 
 @admin.register(OutboxEmail)
-class OutboxEmailAdmin(admin.ModelAdmin):
+class OutboxEmailAdmin(SuperuserOnlyMixin, admin.ModelAdmin):
     """Read-only. Bodies can hold a manage link (a credential) until sent; sent bodies
     are blanked by core/outbox.py (audit 2026-11-13). Retrying a failed email = set it
     back to queued with the action below."""

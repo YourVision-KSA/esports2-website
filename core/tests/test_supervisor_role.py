@@ -687,3 +687,29 @@ def test_the_supervisor_cannot_use_result_entry_or_checkin_actions(client, super
     vip.refresh_from_db(), match.refresh_from_db()
     assert vip.status == Invitation.Status.SENT and match.winner_id is None
     assert SiteConfig.objects.count() <= 1
+
+
+# ---------------------------------------------------------------------------------
+# Admins no role may open (security review 2026-12-15, L4)
+# ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("model", ["outboxemail", "siteconfig"])
+def test_outbox_and_siteconfig_stay_closed_even_if_a_group_is_misconfigured(
+    client, roles, seeded, model
+):
+    """One mistaken grant in the Groups page must not open queued emails (they carry
+    manage and badge links) or the phase settings: these two admins are superuser-only
+    whatever permissions the user holds."""
+    user = User.objects.create_user("misgranted", password="pw-misgranted-1", is_staff=True)
+    user.user_permissions.set(
+        Permission.objects.filter(content_type__app_label="core", codename__endswith=model)
+    )
+    client.force_login(user)
+    assert client.get(reverse(f"admin:core_{model}_changelist")).status_code == 403
+    assert f"/staff/core/{model}/" not in client.get(reverse("admin:index")).content.decode()
+
+
+def test_outbox_and_siteconfig_still_open_for_an_admin(admin_client, seeded):
+    for model in ("outboxemail", "siteconfig"):
+        assert admin_client.get(reverse(f"admin:core_{model}_changelist")).status_code == 200
