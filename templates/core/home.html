@@ -18,14 +18,14 @@
     <nav class="nav">
       {% include "partials/brand.html" with href="#top" %}
       <ul>
-        {% if phase == "vote" %}<li><a href="/vote/">{{ content.NAV_VOTE }}</a></li>{% endif %}
+        {% if vote_open %}<li><a href="/vote/">{{ content.NAV_VOTE }}</a></li>{% endif %}
         <li><a href="#games">{{ content.NAV_GAMES }}</a></li>
         <li><a href="#zones">{{ content.NAV_ZONES }}</a></li>
         <li><a href="#schedule">{{ content.NAV_SCHEDULE }}</a></li>
         <li><a href="#prizes">{{ content.NAV_PRIZES }}</a></li>
         <li><a href="#faq">{{ content.NAV_FAQ }}</a></li>
         <li>
-          {% if phase == "vote" %}<a class="cta" href="/vote/">{{ content.HERO_BTN_VOTE }}</a>
+          {% if vote_open %}<a class="cta" href="/vote/">{{ content.HERO_BTN_VOTE }}</a>
           {% elif registration_open %}<a class="cta" href="/register/">{{ content.HERO_BTN_REGISTER }}</a>
           {% elif phase == "event" or phase == "archive" %}<a class="cta" href="/bracket/">{{ content.BRACKET_TITLE }}</a>
           {% else %}<a class="cta" href="#join">{{ content.HERO_BTN_REGISTER }}</a>{% endif %}
@@ -42,7 +42,7 @@
         <h1>{{ content.HERO_TITLE_LEAD }} <span class="hl">{{ content.HERO_TITLE_HL }}</span></h1>
         <p class="lead">{{ content.HERO_TEXT }}</p>
         <div class="hero-ctas">
-          {% if phase == "vote" %}
+          {% if vote_open %}
           <a class="btn btn-primary" href="/vote/">{{ content.HERO_BTN_VOTE }}</a>
           {% elif registration_open %}
           <a class="btn btn-primary" href="/register/">{{ content.HERO_BTN_REGISTER }}</a>
@@ -293,7 +293,7 @@
     <p>{{ content.JOIN_TEXT }}</p>
     {% if registration_open %}
     <a class="btn btn-primary" href="/register/" style="margin-block-start: 8px;">{{ content.HERO_BTN_REGISTER }}</a>
-    {% elif phase == "vote" %}
+    {% elif vote_open %}
     <a class="btn btn-primary" href="/vote/" style="margin-block-start: 8px;">{{ content.HERO_BTN_VOTE }}</a>
     {% else %}
     <p style="color: var(--muted);">{{ content.PHASE_SOON }}</p>

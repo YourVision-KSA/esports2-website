@@ -209,6 +209,17 @@ filter).
 | `bracket/tests/test_security_2026_12_15.py` | malformed `match_id` re-shows the page with STAFF-ERR-SAVE, an unknown well-formed one is a 404; a hand-made POST cannot finish a match with one player; a feeder's result cannot overwrite a match that is already decided (whole transaction rolls back); normal play-through still advances |
 | `core/tests/test_production_settings.py` (extended) | `build-only`, `dev-only-*`, empty, 1-character, blank and under-32-character `SECRET_KEY` / `SIGNALS_SALT` / `INTERNAL_TOKEN` / `CF_ORIGIN_TOKEN` stop startup; Turnstile placeholders too; `SITE_BASE_URL` with a path, query, fragment, userinfo, localhost, private/loopback IP or a dotless host stops startup; the Dockerfile's collectstatic values satisfy those checks and are not `build-only`; an unhandled exception under production settings logs an ERROR with traceback to stderr while ADMINS stays empty and no form data appears; `Permissions-Policy` allows only the door camera and the scanner uses nothing else; `LOGIN_REDIRECT_URL` is the staff home; `gha-creds-*.json` is in `.dockerignore` and `.gitignore` |
 
+## Privacy review 2026-12-15
+
+All of these fail on `main` and pass on `feat/privacy-erasure`.
+
+| Test | Assert |
+|---|---|
+| `voting/tests/test_notice_gate.py::test_vote_get_is_a_closed_page_without_form_or_cookie` | notice incomplete, vote window → closed page (PHASE-SOON), no form, no CSRF token, no voter cookie |
+| `voting/tests/test_notice_gate.py::test_vote_post_is_refused_and_stores_nothing` | notice incomplete → POST 403 + closed page, no ballot, no cookie |
+| `voting/tests/test_notice_gate.py::test_home_has_no_vote_links_while_the_gate_keeps_the_vote_closed` | no `/vote/` link on the home page while the vote is gated (`vote_open`) |
+| `voting/tests/test_notice_gate.py::test_results_pages_do_not_depend_on_the_notice` | `/vote/results/` and the post-close `/vote/` totals stay as they were |
+
 ## CI (GitHub Actions)
 
 - Job 1: ruff check + format check.

@@ -311,7 +311,9 @@ confirm SiteConfig datetimes (Riyadh); rehearse the user path on a real phone ov
 confirm backup ran in the last 24 h. **After:** min-instances back to 0 (except during the
 event span).
 
-**Vote launch day:** the checklist in docs/voting.md.
+**Vote launch day:** the checklist in docs/voting.md. `/vote/` also waits for a complete
+privacy notice (`check_privacy`): until then it shows the closed page and the home page has
+no vote buttons, whatever the SiteConfig dates say.
 
 **Registration launch day:** seat race tests green on the deployed revision (run once against
 staging); waitlist cap set; **`python manage.py check_privacy` prints "complete"** — while

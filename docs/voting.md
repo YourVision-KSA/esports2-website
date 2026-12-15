@@ -6,13 +6,17 @@ detectable, never claim it is a verified election.
 
 ## Ballot flow
 
-1. GET `/vote/`: if the browser has no voter-token cookie, generate one (128-bit random),
+1. GET `/vote/`: while the privacy notice still has [placeholders] (`manage.py
+   check_privacy`), show the closed page (PHASE-SOON) and set nothing — the vote stores
+   hashed network and browser data, so it is not collected under an unfinished notice
+   (privacy review 2026-12-15). Otherwise, if the browser has no voter-token cookie, generate one (128-bit random),
    set as a **signed, HttpOnly, Secure, SameSite=Lax cookie** (Django signing), expiry =
    14 days — covers the ≤7-day window plus margin (`COOKIE_MAX_AGE` in voting/views.py;
    the privacy notice states the same 14 days). Render the form (candidate games, pick
    `CHOICES_PER_BALLOT`) + Turnstile.
 2. POST: verify in this order, cheapest first:
-   a. phase == vote (else 403);
+   a. phase == vote and the privacy notice is complete (else 403 and the closed page —
+      `core.privacy.notice_complete()`, the same gate as `/register/` and `/attend/`);
    b. form valid (exact number of choices, all `candidate` games) — checked **before**
       Turnstile, so a wrong number of ticks never burns the visitor's solved challenge
       (`services.validate_choices`, called from the view; review 2026-12-15). A choice
@@ -122,6 +126,7 @@ invalidation records reason + actor.
 ## Ops checklist for the vote window
 
 - [ ] Counting rules published on `/vote/`
+- [ ] `python manage.py check_privacy` prints "complete" (otherwise `/vote/` shows the closed page and the home page hides the vote buttons)
 - [ ] Turnstile keys set (prod site key, not test keys)
 - [ ] Edge rate rules active; `/vote/` confirmed BYPASS in cache (check response headers)
 - [ ] held-share alert threshold configured; `vote_report` scheduled twice daily
