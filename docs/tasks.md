@@ -161,12 +161,14 @@ Order agreed — code work that did NOT wait on owner decisions:
       strings are DRAFT — need owner review. SMS confirmation: DEC-18.
 - [x] Dependabot 2026-12-14: merged Django 5.2.20 (#42), setup-node 7.2.0 (#40) and
       django-otp 1.8.1 (#43).
-- [ ] **Attendance hardening — 2026-12-09 team-audit follow-ups** (2026-12-15, **PR #46
-      open, awaiting review**): daily ceilings (per-phone probing, per-network creation,
+- [x] **Attendance hardening — 2026-12-09 team-audit follow-ups** (2026-12-15, **PR #46,
+      reviewed and merged**): daily ceilings (per-phone probing, per-network creation,
       per-address email), resend throttle keyed per badge (`Invitation.last_emailed_at`,
       migration 0005), claiming a staff-created CREATED row promotes it to SENT (its QR
       used to read INVALID at the door), Arabic `invalid_choice` error, kind radios in a
-      fieldset/legend. None of the 2026-12-13 merge decisions reverted. Mark done on merge.
+      fieldset/legend. None of the 2026-12-13 merge decisions reverted. Review fixes on the
+      same PR: docs/plan.md → 2026-12-15. Before event day: set
+      `ATTEND_CREATED_PER_NETWORK_DAY` from the expected attendance (default 3000).
 
 ## ⬜ Remaining — code (small, known)
 
