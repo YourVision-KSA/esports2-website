@@ -35,7 +35,7 @@ const { width: w, height: h } = width && height ? { width: Number(width), height
 const overlay = Buffer.from(`<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
   <rect width="${w}" height="${h}" fill="#050A14" fill-opacity="${NAVY}"/>
   <radialGradient id="c" cx="15%" cy="90%" r="85%">
-    <stop offset="0%" stop-color="#3CD6E0" stop-opacity="${GLOW}"/><stop offset="60%" stop-color="#3CD6E0" stop-opacity="0"/>
+    <stop offset="0%" stop-color="#70C8CE" stop-opacity="${GLOW}"/><stop offset="60%" stop-color="#70C8CE" stop-opacity="0"/>
   </radialGradient>
   <radialGradient id="m" cx="88%" cy="8%" r="80%">
     <stop offset="0%" stop-color="#D15EB9" stop-opacity="${GLOW * 0.75}"/><stop offset="60%" stop-color="#D15EB9" stop-opacity="0"/>

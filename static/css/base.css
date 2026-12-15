@@ -15,7 +15,7 @@
   --line: #1F2D45;
   --line-strong: #2C3D5C;
   /* Brand — the event logo (rev 4): cyan = primary, magenta = secondary, silver = neutral */
-  --accent: #3CD6E0;          /* CTAs, numbers, highlights, ticker */
+  --accent: #70C8CE;          /* CTAs, numbers, highlights — logo cyan, softened (owner 2026-12-15) */
   --accent-2: #D15EB9;        /* secondary accent: slashes, glows, secondary buttons */
   --accent-2-text: #EBA6DC;   /* text-safe magenta */
   --silver: #B4BFCC;
@@ -33,15 +33,15 @@
   --bg-rgb: 5 10 20;
   --surface-rgb: 13 22 38;
   --line-strong-rgb: 44 61 92;
-  --accent-rgb: 60 214 224;
+  --accent-rgb: 112 200 206;
   --accent-2-rgb: 209 94 185;
   --gold-rgb: 233 193 92;
   --display: "Alexandria", "Tahoma", sans-serif;
   --sans: "Rubik", "Tahoma", "Segoe UI", sans-serif;
   --num: "Space Grotesk", "Consolas", monospace;
-  /* glows are deliberately soft (owner: brand colours, not neon beams) */
-  --glow-accent: 0 0 22px rgb(var(--accent-rgb) / 0.22);
-  --glow-accent-soft: 0 0 12px rgb(var(--accent-rgb) / 0.3);
+  /* glows are deliberately soft (owner: brand colours, not neon beams; cyan halved 2026-12-15) */
+  --glow-accent: 0 0 22px rgb(var(--accent-rgb) / 0.12);
+  --glow-accent-soft: 0 0 12px rgb(var(--accent-rgb) / 0.16);
   --glow-accent-2: 0 0 70px -20px rgb(var(--accent-2-rgb) / 0.35);
 }
 
@@ -53,7 +53,7 @@ body {
   background-color: var(--bg);
   background-image:
     radial-gradient(900px 520px at 88% -4%, rgb(var(--accent-2-rgb) / 0.14), transparent 62%),
-    radial-gradient(700px 420px at 2% 16%, rgb(var(--accent-rgb) / 0.05), transparent 55%);
+    radial-gradient(700px 420px at 2% 16%, rgb(var(--accent-rgb) / 0.035), transparent 55%);
   background-repeat: no-repeat;
   color: var(--text);
   font-family: var(--sans);
@@ -135,7 +135,7 @@ section { scroll-margin-block-start: 76px; }
   background: var(--accent); color: var(--ink); font-weight: 600; font-size: 15px;
   padding: 9px 22px; text-decoration: none;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-  box-shadow: 0 0 26px rgb(var(--accent-rgb) / 0.21);
+  box-shadow: 0 0 26px rgb(var(--accent-rgb) / 0.12);
 }
 .nav .cta:hover { background: #FFFFFF; color: var(--ink); }
 
@@ -150,7 +150,7 @@ section { scroll-margin-block-start: 76px; }
   position: absolute; inset-block-end: 14px; inset-inline-start: -8px;
   font-family: var(--num); font-weight: 700; font-size: clamp(80px, 13vw, 180px);
   line-height: 1; letter-spacing: 0.04em; color: transparent;
-  -webkit-text-stroke: 1.5px rgb(var(--accent-rgb) / 0.11);
+  -webkit-text-stroke: 1.5px rgb(var(--accent-rgb) / 0.08);
   white-space: nowrap; pointer-events: none; direction: ltr;
 }
 .hero-rail {
@@ -162,13 +162,13 @@ section { scroll-margin-block-start: 76px; }
 .hero-copy { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
 .hero-eyebrow {
   font-family: var(--num); font-weight: 700; font-size: 13px; letter-spacing: 0.24em;
-  color: var(--accent); text-shadow: 0 0 14px rgb(var(--accent-rgb) / 0.36); direction: ltr;
+  color: var(--accent); text-shadow: 0 0 14px rgb(var(--accent-rgb) / 0.18); direction: ltr;
 }
 .hero-copy h1 {
   font-size: clamp(40px, 6.5vw, 74px); line-height: 1.15;
   text-shadow: 0 2px 40px rgb(var(--accent-2-rgb) / 0.24);
 }
-.hero-copy h1 .hl { color: var(--accent); text-shadow: 0 0 36px rgb(var(--accent-rgb) / 0.27); }
+.hero-copy h1 .hl { color: var(--accent); text-shadow: 0 0 36px rgb(var(--accent-rgb) / 0.12); }
 .hero-copy .lead { max-width: 54ch; font-size: 18px; color: var(--body); }
 .hero-ctas { display: flex; flex-wrap: wrap; gap: 14px; padding-block-start: 4px; }
 
@@ -213,7 +213,7 @@ section { scroll-margin-block-start: 76px; }
 }
 .scene-badge i {
   width: 8px; height: 8px; background: var(--accent);
-  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.48);
+  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.25);
 }
 .scene-badge span {
   font-family: var(--num); font-size: 11px; letter-spacing: 0.2em;
@@ -222,7 +222,11 @@ section { scroll-margin-block-start: 76px; }
 .scene-hint { position: absolute; inset-block-end: 12px; inset-inline-start: 14px; font-size: 13px; color: var(--muted); }
 
 /* ---- ticker marquee -------------------------------------------------------- */
-.ticker { background: var(--accent); color: var(--ink); overflow: hidden; }
+/* A tinted band, not a solid cyan fill: it was the loudest cyan area (owner 2026-12-15). */
+.ticker {
+  background: rgb(var(--accent-rgb) / 0.16); color: var(--text); overflow: hidden;
+  border-block: 1px solid rgb(var(--accent-rgb) / 0.4);
+}
 .ticker-track {
   display: flex; align-items: center; gap: 36px; white-space: nowrap;
   width: max-content; padding-block: 12px;
@@ -230,7 +234,7 @@ section { scroll-margin-block-start: 76px; }
 }
 .ticker-track > span { flex-shrink: 0; font-weight: 600; font-size: 15px; }
 .ticker-track .en { font-family: var(--num); font-weight: 700; font-size: 14px; letter-spacing: 0.18em; direction: ltr; }
-.ticker-track .sep { width: 18px; height: 2px; background: var(--ink); transform: skewX(-12deg); }
+.ticker-track .sep { width: 18px; height: 2px; background: var(--accent); transform: skewX(-12deg); }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(50%); } }
 
 /* ---- live bar --------------------------------------------------------------- */
@@ -253,7 +257,7 @@ section { scroll-margin-block-start: 76px; }
 .stat { display: flex; flex-direction: column; gap: 6px; }
 .stat b {
   font-family: var(--num); font-weight: 700; font-size: clamp(38px, 5vw, 58px);
-  line-height: 1; color: var(--accent); text-shadow: 0 0 30px rgb(var(--accent-rgb) / 0.24); direction: ltr;
+  line-height: 1; color: var(--accent); text-shadow: 0 0 30px rgb(var(--accent-rgb) / 0.12); direction: ltr;
 }
 .stat .slash { width: 26px; height: 3px; background: var(--accent-2); transform: skewX(-12deg); }
 .stat span { font-size: 15px; color: var(--muted); }
@@ -269,7 +273,7 @@ section { scroll-margin-block-start: 76px; }
 }
 .game-card:hover {
   transform: translateY(-4px); border-color: var(--accent);
-  box-shadow: 0 0 40px -12px rgb(var(--accent-rgb) / 0.27);
+  box-shadow: 0 0 40px -12px rgb(var(--accent-rgb) / 0.16);
 }
 .game-card .media { position: relative; height: 170px; overflow: hidden; }
 .game-card .media img {
@@ -358,7 +362,7 @@ section { scroll-margin-block-start: 76px; }
 .rules-list li { display: flex; gap: 12px; align-items: baseline; }
 .rules-list li::before {
   content: ""; width: 9px; height: 9px; background: var(--accent); flex-shrink: 0;
-  transform: rotate(45deg); box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.36);
+  transform: rotate(45deg); box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.18);
 }
 details { border-block-end: 1px solid var(--line); padding-block: 14px; }
 summary { cursor: pointer; font-weight: 600; color: var(--text); }
@@ -370,7 +374,7 @@ details p { padding-block-start: 8px; font-size: 14px; color: var(--muted); max-
   position: relative; border: 1px solid var(--line-strong); background-color: var(--surface);
   background-image:
     radial-gradient(540px 280px at 85% 0%, rgb(var(--accent-2-rgb) / 0.17), transparent 65%),
-    radial-gradient(420px 260px at 8% 100%, rgb(var(--accent-rgb) / 0.07), transparent 60%);
+    radial-gradient(420px 260px at 8% 100%, rgb(var(--accent-rgb) / 0.05), transparent 60%);
   padding: clamp(28px, 5vw, 56px) clamp(22px, 4vw, 48px);
   display: flex; flex-direction: column; gap: 16px; align-items: flex-start;
   box-shadow: 0 0 80px -30px rgb(var(--accent-2-rgb) / 0.35);
@@ -421,7 +425,7 @@ details p { padding-block-start: 8px; font-size: 14px; color: var(--muted); max-
 .choice input { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }
 .choice .name { flex-grow: 1; font-weight: 600; font-size: 16px; }
 .choice .en { font-family: var(--num); font-size: 10px; letter-spacing: 0.1em; color: var(--muted); direction: ltr; }
-.choice:has(input:checked) { border: 2px solid var(--accent); padding: 13px 15px; box-shadow: 0 0 24px -8px rgb(var(--accent-rgb) / 0.27); }
+.choice:has(input:checked) { border: 2px solid var(--accent); padding: 13px 15px; box-shadow: 0 0 24px -8px rgb(var(--accent-rgb) / 0.16); }
 
 form p, form .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
 label { font-weight: 600; font-size: 14px; }
@@ -441,7 +445,7 @@ button[type="submit"] {
   width: 100%; background: var(--accent); color: var(--ink); border: 0; cursor: pointer;
   font-family: var(--display); font-weight: 700; font-size: 17px; padding: 15px 0;
   clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-  box-shadow: 0 0 28px rgb(var(--accent-rgb) / 0.24); transition: background 0.15s;
+  box-shadow: 0 0 28px rgb(var(--accent-rgb) / 0.12); transition: background 0.15s;
 }
 button[type="submit"]:hover { background: #FFFFFF; }
 .error { border: 1px solid var(--error); color: var(--error); padding: 12px 14px; font-weight: 600; font-size: 14px; }
@@ -455,10 +459,11 @@ ul.errorlist { color: var(--error); list-style: none; margin: 4px 0 0; padding: 
   overflow-wrap: anywhere; direction: ltr;
 }
 .status-icon { flex-shrink: 0; }
+.status-ok { color: var(--accent); } /* tick icons draw with currentColor */
 .copy-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .copy-row .btn[hidden] { display: none; }
 .copy-status { font-size: 13px; color: var(--accent); }
-.success-panel { background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 0 40px -14px rgb(var(--accent-rgb) / 0.27); padding: 20px 18px; display: flex; flex-direction: column; gap: 10px; }
+.success-panel { background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 0 40px -14px rgb(var(--accent-rgb) / 0.16); padding: 20px 18px; display: flex; flex-direction: column; gap: 10px; }
 
 /* ---- tables / bracket -------------------------------------------------------------------------------- */
 table { border-collapse: collapse; width: 100%; }
@@ -1010,4 +1015,18 @@ fieldset.field-kind { border: 0; padding: 0; margin: 0 0 14px; }
   .print-sheet { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .print-sheet:last-child { break-after: auto; }
   .print-landscape { page: bracket-sheet; }
+}
+
+/* Keyboard focus on the cut-corner buttons. Their clip-path also clips the page-wide
+   outline (it sits outside the box), so focus was invisible on every primary action.
+   An inset ring in the button's own text colour stays inside the shape (9.85:1 on the
+   accent). Buttons that drop the clip keep the normal gold ring. */
+.btn-primary:focus-visible, .nav .cta:focus-visible,
+button[type="submit"]:focus-visible, .btn-scan:focus-visible {
+  outline: 2px solid var(--ink); outline-offset: -6px;
+}
+button[type="submit"].btn-link:focus-visible, .btn-link:focus-visible,
+button[type="submit"].btn-secondary-sm:focus-visible, .btn-secondary-sm:focus-visible,
+.btn-scan-stop:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 3px;
 }
