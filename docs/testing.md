@@ -149,13 +149,44 @@ Attendance badges (visitors + booth exhibitors, 2026-12-09;
 | Test file | Covers |
 |---|---|
 | `registration/tests/test_abuse.py` | Turnstile on registration (fail and outage both reject); per-client/device/network/phone limits keyed on the trusted client IP; hashes only; bulk removal promotes only real waitlisted players in FIFO order; phone release; operator actions admin-only |
-| `invitations/tests/test_roles.py` | door = check-in permission only, no admin, no VIP contacts; referee boundaries; invitation status only via audited services; staff pages need a verified TOTP device |
+| `invitations/tests/test_roles.py` | door = check-in permission only, no admin, no VIP contacts; referee boundaries; invitation status only via audited services; staff pages need a verified TOTP device. 2026-12-15: the "misconfigured group" test now means write-closed (view shows names only, never contact details; no add/change/action) because the supervisor role needs `view_invitation` |
 | `core/tests/test_production_settings.py` | production refuses to start without CF_ORIGIN_TOKEN / Turnstile / SITE_BASE_URL (subprocess); CSP middleware |
 | `core/tests/test_privacy_gate.py` | registration closed while the privacy notice has [placeholders]; SiteConfig admin refuses; `check_privacy` |
 | `core/tests/test_audit_misc.py`, `voting/tests/test_audit_fixes.py` | manage-link regeneration, outbox bodies, CSV formula injection, purge safety, draw seed, deploy/CI/Docker hygiene, unicode digits, ballot admin read-only, 14-day signals strip |
 
 Tests run with the privacy gate switched off (conftest.py) unless marked
 `@pytest.mark.real_privacy_notice`, because the real notice still has placeholders.
+
+## Supervisor role (2026-12-15)
+
+`core/tests/test_supervisor_role.py` (+ one rewritten test in `invitations/tests/test_roles.py`).
+Seeded with a real-looking phone, email, check-in token, manage hash, three invitation
+tokens (VIP, visitor, booth), ballot hashes/ASN/signals and an audit reason; every
+assertion is on those values in the HTML. Each "must not" was first shown red with only the
+group added (ballot actions ran for a view-only user; `?phone__startswith=` worked as a URL
+filter).
+
+| Test | Assert |
+|---|---|
+| `test_supervisor_group_holds_exactly_the_view_permissions` | the group is exactly the eight `view_*` permissions, nothing else |
+| `test_setup_roles_is_idempotent_and_leaves_referee_and_door_alone` | run three times: one group, same permissions; referee = view+change match, door = check-in only |
+| `test_rerunning_setup_roles_takes_back_a_permission_added_by_hand` | a stray `change_player` on the group is removed by the next run |
+| `test_supervisor_can_open_every_list_and_detail_page` | 200 on list, detail, history and search/filter variants of game, player, registration, ballot, invitation (all kinds), match, audit log |
+| `test_no_secret_value_appears_on_any_page_a_supervisor_can_open` | none of the seeded secrets (phone, email, tokens, `/invite/` links, hashes, ASN, signals, audit reason, draw seed) in any of those pages |
+| `test_control_the_admin_does_see_those_values` | the same pages do show them to an admin (keeps the test above honest) |
+| `test_supervisor_sees_names_tags_organisation_game_status_and_counts` | what a supervisor does see; the ballot list has the chosen-game filter |
+| `test_supervisor_is_refused_everything_else` | SiteConfig, Outbox, TierStat, users, groups, TOTP devices, every add page, `/staff/print/players/`, `/staff/print/vips/`, `/staff/results/`, `/staff/checkin/` → 403 |
+| `test_supervisor_cannot_delete_anything` / `..._change_anything_through_the_change_forms` | 403 on delete and on POST to change forms; data and audit log unchanged |
+| `test_game_list_is_not_editable_in_place_for_a_supervisor` | `list_editable` formset POST changes nothing |
+| `test_every_admin_action_and_export_is_refused_for_a_supervisor[...]` | all 16 action names (CSV exports, hold/count/invalidate, remove, release phone, regenerate link, mark sent, revoke, undo check-in, retry, delete_selected): no CSV served, database and audit log unchanged |
+| `test_the_action_menu_is_empty_for_a_supervisor_and_full_for_an_admin` / `test_admin_actions_still_work_for_an_admin` | admins keep every action and export (audit row written) |
+| `test_outbox_and_siteconfig_stay_closed_even_if_a_group_is_misconfigured` / `test_outbox_and_siteconfig_still_open_for_an_admin` | a staff user mistakenly granted core permissions still gets 403 on the email outbox and SiteConfig and does not see them on the index; an admin still opens both (security review 2026-12-15, L4) |
+| `test_searching_a_secret_gives_no_match_signal_to_a_supervisor[...]` | search by phone, email, token, IP hash, ASN, audit text returns the same rows as searching for nonsense; admin control finds them |
+| `test_a_secret_field_cannot_be_used_as_a_url_filter_by_a_supervisor[...]` | `?phone__startswith=`, `?contact_email__icontains=`, `?token__startswith=`, `?player__phone__...`, `?ip_hash=...`, `?after__icontains=` → 400; admin control still matches |
+| `test_every_model_field_a_supervisor_may_not_see_is_refused_as_a_filter` | every concrete model field outside `supervisor_fields`, on every admin using the mixin, answers 400 (a new model field stays hidden until listed) |
+| `test_a_staff_user_with_extra_change_permission_still_cannot_use_the_invitation_admin` | add/change on Invitation stay superuser-only even if a user is given the permissions |
+| `test_the_supervisor_goes_through_the_same_totp_site_as_everyone` | OTPAdminSite refuses an unverified supervisor session |
+| `test_referee_and_door_are_exactly_as_before` / `test_the_supervisor_cannot_use_result_entry_or_checkin_actions` | referee and door keep their pages and lose nothing; supervisor POSTs to results and check-in are 403 and change nothing |
 
 ## QA audit 2026-12-07 additions
 

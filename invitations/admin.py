@@ -5,7 +5,12 @@ Audit 2026-11-13, finding 2: the door role used to hold view/change_invitation, 
 volunteer could set a used QR code back to SENT, un-revoke, or fake a check-in on the
 change form (with no AuditLog row), and could read every VIP's email and phone.
 Now:
-  * this admin is superuser-only, whatever permissions a group is given by mistake;
+  * add and change are superuser-only, whatever permissions a group is given by mistake;
+  * VIEW follows the plain Django permission (view_invitation) and is held only by the
+    read-only supervisor role (2026-12-15). Anyone but a superuser sees names,
+    organisation, kind, status and timestamps — never email, phone, token or the invite
+    and badge links, and cannot search or filter by them (core/admin.py
+    SupervisorSafeMixin), and gets no admin actions or exports;
   * status and the check-in fields are read-only on the form — the status moves only
     through invitations/services.py (check_in, mark_sent, revoke, undo_checkin), each
     audited;
@@ -16,14 +21,14 @@ Now:
 from django.contrib import admin
 
 from core import audit
-from core.admin import export_csv_action
+from core.admin import SupervisorSafeMixin, export_csv_action
 
 from . import services
 from .models import Invitation
 
 
 @admin.register(Invitation)
-class InvitationAdmin(admin.ModelAdmin):
+class InvitationAdmin(SupervisorSafeMixin, admin.ModelAdmin):
     list_display = (
         "guest_name",
         "kind",
@@ -35,6 +40,18 @@ class InvitationAdmin(admin.ModelAdmin):
     )
     list_filter = ("kind", "status", "organization")
     search_fields = ("guest_name", "organization", "contact_email")
+    supervisor_fields = (
+        "id",
+        "kind",
+        "guest_name",
+        "organization",
+        "status",
+        "sent_at",
+        "checked_in_at",
+        "checked_in_by",
+        "created_at",
+    )
+    supervisor_search_fields = ("guest_name", "organization")
     fields = (
         "kind",
         "guest_name",
@@ -57,12 +74,15 @@ class InvitationAdmin(admin.ModelAdmin):
         "undo_checkin",
     ]
 
-    # ---- superuser-only, regardless of group permissions ----------------------------
+    # ---- writes are superuser-only, regardless of group permissions ------------------
     def has_module_permission(self, request):
-        return request.user.is_active and request.user.is_superuser
+        return self.has_view_permission(request)
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_active and request.user.is_superuser
+        user = request.user
+        return user.is_active and (
+            user.is_superuser or user.has_perm("invitations.view_invitation")
+        )
 
     def has_add_permission(self, request):
         return request.user.is_active and request.user.is_superuser

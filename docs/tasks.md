@@ -170,6 +170,12 @@ Order agreed — code work that did NOT wait on owner decisions:
       same PR: docs/plan.md → 2026-12-15. Before event day: set
       `ATTEND_CREATED_PER_NETWORK_DAY` from the expected attendance (default 3000).
 
+- [x] **Supervisor role** (2026-12-15): read-only `supervisor` group in `setup_roles`; the
+      Django admin hides contact details, tokens and network hashes from non-superusers and
+      removes all actions (`core/admin.py` `SupervisorSafeMixin`). Fixed on the way: ballot
+      bulk actions ran for any view-only user, and any local field (phone, email, token) could
+      be used as a URL filter. No new Arabic strings (the admin is English). 91 new tests.
+
 ## ⬜ Remaining — code (small, known)
 
 - [x] Gamer-tag label fallback is now Arabic (PRINT-GAMERTAG, registration/forms.py) when a

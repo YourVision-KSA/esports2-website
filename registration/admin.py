@@ -15,7 +15,7 @@ from django.contrib import admin, messages
 from django.contrib.admin import helpers
 from django.template.response import TemplateResponse
 
-from core.admin import export_csv_action
+from core.admin import SupervisorSafeMixin, export_csv_action
 from core.audit import record as audit_record
 
 from . import services
@@ -63,9 +63,20 @@ class RegistrationInline(admin.TabularInline):
 
 
 @admin.register(Player)
-class PlayerAdmin(admin.ModelAdmin):
+class PlayerAdmin(SupervisorSafeMixin, admin.ModelAdmin):
     list_display = ("id", "full_name", "phone", "email", "checked_in_at", "created_at")
     search_fields = ("full_name", "phone", "email")
+    # Supervisor (read-only role): no phone, email, manage hash or badge token — see
+    # core/admin.py SupervisorSafeMixin. The inline below shows gamer tags and statuses.
+    supervisor_fields = (
+        "id",
+        "full_name",
+        "consent_at",
+        "checked_in_at",
+        "checked_in_by",
+        "created_at",
+    )
+    supervisor_search_fields = ("full_name",)
     # Check-in state changes only through the door page / the audited undo action.
     readonly_fields = (
         "manage_token_hash",
@@ -144,7 +155,7 @@ class PlayerAdmin(admin.ModelAdmin):
 
 
 @admin.register(Registration)
-class RegistrationAdmin(admin.ModelAdmin):
+class RegistrationAdmin(SupervisorSafeMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "game_player_id",
@@ -157,6 +168,20 @@ class RegistrationAdmin(admin.ModelAdmin):
     )
     list_filter = ("game", "status")
     search_fields = ("game_player_id", "player__full_name", "player__phone", "attempts__ip_hash")
+    # Supervisor: gamer tag, name, game, status; not the phone search or the network hash.
+    supervisor_fields = (
+        "id",
+        "game_player_id",
+        "game",
+        "status",
+        "waitlist_position",
+        "player",
+        "promoted_at",
+        "withdrawn_at",
+        "created_at",
+        "updated_at",
+    )
+    supervisor_search_fields = ("game_player_id", "player__full_name")
     date_hierarchy = "created_at"
     # Read-only: status / waitlist changes only through the audited services (seat lock).
     readonly_fields = (

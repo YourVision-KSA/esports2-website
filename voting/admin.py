@@ -4,6 +4,7 @@
 from django.contrib import admin
 
 from core import audit
+from core.admin import SupervisorSafeMixin
 
 from .models import Ballot, BallotChoice
 
@@ -19,10 +20,24 @@ class ChoiceInline(admin.TabularInline):
 
 
 @admin.register(Ballot)
-class BallotAdmin(admin.ModelAdmin):
+class BallotAdmin(SupervisorSafeMixin, admin.ModelAdmin):
     list_display = ("id", "status", "held_reason", "turnstile_passed", "asn", "created_at")
-    list_filter = ("status", "held_reason", "turnstile_passed")
+    # "choices__game" gives the count of ballots per game (the admin's own result count).
+    list_filter = ("status", "held_reason", "turnstile_passed", "choices__game")
     search_fields = ("ip_hash", "asn")
+    # Supervisor: status and counts only — no token/IP/UA hash, ASN or review signals, and
+    # none of the bulk actions below (core/admin.py SupervisorSafeMixin removes them).
+    supervisor_fields = (
+        "id",
+        "status",
+        "held_reason",
+        "invalidated_reason",
+        "invalidated_by",
+        "turnstile_passed",
+        "created_at",
+        "choices",
+    )
+    supervisor_search_fields = ()
     # Everything read-only: status moves ONLY through the bulk actions below, which write
     # the AuditLog (audit 2026-11-13, finding 12 — the change form used to let status be
     # edited with only Django's LogEntry as a trace).
