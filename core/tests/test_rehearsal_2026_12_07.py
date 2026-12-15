@@ -257,7 +257,7 @@ def test_waitlisted_manage_page_has_a_clock_not_a_tick(client, game):
     registration, token = _register(game, 2)
     assert registration.status == Registration.Status.WAITLISTED
     body = client.get(f"/r/{token}/").content.decode()
-    assert 'stroke="#3CD6E0"' not in body  # the green/cyan tick
+    assert "m8 12 3 3 5-6" not in body  # the tick (accent-coloured confirmation icon)
     assert "M12 7v5l3 2" in body  # clock hands
     assert "flex-shrink: 0" in CSS.read_text()  # .status-icon cannot be squeezed
 
@@ -265,7 +265,9 @@ def test_waitlisted_manage_page_has_a_clock_not_a_tick(client, game):
 def test_confirmed_manage_page_keeps_the_tick(client, game):
     registration, token = _register(game)
     assert registration.status == Registration.Status.CONFIRMED
-    assert 'stroke="#3CD6E0"' in client.get(f"/r/{token}/").content.decode()
+    body = client.get(f"/r/{token}/").content.decode()
+    assert "m8 12 3 3 5-6" in body  # the tick
+    assert "M12 7v5l3 2" not in body  # not the clock
 
 
 def test_new_manage_page_has_a_copy_button_that_needs_javascript(client, game):

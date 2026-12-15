@@ -48,7 +48,7 @@ cyan #32DEE7, magenta #CB5BB3, silver #8C9299→#DCE3EA, gold badge #AF8220, nav
 --surface-2: #132036;   /* badges, inner chips */
 --line: #1F2D45;        /* borders */
 --line-strong: #2C3D5C; /* input borders, secondary buttons */
---accent: #3CD6E0;      /* logo cyan — THE accent: CTAs, numbers, highlights, ticker */
+--accent: #70C8CE;      /* logo cyan, softened 2026-12-15 — THE accent: CTAs, numbers, highlights */
 --accent-2: #D15EB9;    /* logo magenta — secondary: slashes, glows, secondary buttons */
 --accent-2-text: #EBA6DC; /* text-safe magenta */
 --silver: #B4BFCC;      /* logo silver, neutral decor */
@@ -61,7 +61,21 @@ Every translucent colour uses a channel token (`rgb(var(--accent-rgb) / 0.2)`) �
 hex/rgba in templates or CSS rules**, so a future recolour is a `:root`-only change. SVG
 presentation attributes (which cannot read CSS variables) are the only place hex is repeated.
 Colour balance rule: cyan carries the UI; magenta appears in small doses (slashes, secondary
-button, ambient radials); glows are soft (≈0.2–0.3 alpha) — no neon beams.
+button, ambient radials); glows are soft (cyan ≈0.12–0.18 alpha, magenta ≈0.14–0.35) — no neon beams.
+
+**Softened accent (owner 2026-12-15, «خفف الالوان الزرقاء»):** `--accent` #3CD6E0 → **#70C8CE**
+(`--accent-rgb` 60 214 224 → 112 200 206): same hue as the logo cyan, chroma cut by about a third
+(OKLCH C 0.124 → 0.085, L 0.80 → 0.78). Cyan glows and ambient radials roughly halved; the ticker
+is a tinted band instead of a solid cyan fill; the 3D cyan lights are dimmer (hero 18 → 12,
+trophy 7 → 5) and `static/img/hero-poster.webp` was re-rendered to match. The tick icons on
+/r/ and the vote confirmation now draw with `currentColor` + `.status-ok` instead of a hex.
+Measured contrast (WCAG): accent text on --bg/--bg-2/--surface/--surface-2 = 10.2/9.8/9.4/8.4:1;
+--ink on accent = 9.9:1; accent as a 2px border on --surface = 9.4:1; ticker text on its band
+= 13.7:1; bracket "done" border (45 % accent mix) on --surface = 3.5:1. **The emblem keeps the
+brand's #3CD6E0** (logo colours are not changed); the softer UI cyan sits beside it as a quieter
+tint of the same hue. Still at the old cyan: the controller model's small light bar (baked into
+`static/models/controller.glb` by `optimize-model.mjs`; rebuilding needs the raw model) and the
+already-graded photos (`grade-photo.mjs` now uses #70C8CE for future photos).
 
 **Logo:** `static/img/brand/emblem.svg` — clean flat redraw of the owner's emblem (silver
 shields, cyan/magenta outlines, deep-tone icons for legibility down to favicon size). Header
@@ -116,7 +130,9 @@ sponsors → footer; nav anchors. Separate funnel routes (/vote/, /register/, /b
 ## Page effects (from the design artifact)
 
 Rev 3.1 motion spec (BLAST-inspired; all CSS/vanilla-JS, no animation library):
-- **accent (cyan) marquee ticker** — CSS keyframes, duplicated sequence for a seamless loop
+- **marquee ticker** — CSS keyframes, duplicated sequence for a seamless loop; an accent-tinted
+  band (accent at 0.16 alpha, accent hairlines and separators, light text) since 2026-12-15 —
+  it was a solid cyan fill before
 - **hero countdown** — 1s interval; digits "--" until the date is set in SiteConfig
 - **stats count-up** — numbers animate 0→value on first scroll into view (IntersectionObserver)
 - **game-card hover** — lift 4px + accent border glow + image `scale(1.05)` (overflow hidden)
