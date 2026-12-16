@@ -19,6 +19,9 @@ def site_context(request):
         # Same gate as the attendance view (invitations/views.attend): REGISTRATION or
         # EVENT phase AND a complete privacy notice. The home page shows its link to
         # /attend/ only then, so the link never leads to the "closed" page.
+        # Same gate as the vote view (voting/views.vote): VOTE phase AND a complete privacy
+        # notice. The home page's vote buttons use this, so none leads to the closed page.
+        "vote_open": phase == Phase.VOTE and privacy.notice_complete(),
         "attend_open": phase in (Phase.REGISTRATION, Phase.EVENT) and privacy.notice_complete(),
         "site_config": config,
     }

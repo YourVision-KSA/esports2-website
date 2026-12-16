@@ -209,6 +209,25 @@ filter).
 | `bracket/tests/test_security_2026_12_15.py` | malformed `match_id` re-shows the page with STAFF-ERR-SAVE, an unknown well-formed one is a 404; a hand-made POST cannot finish a match with one player; a feeder's result cannot overwrite a match that is already decided (whole transaction rolls back); normal play-through still advances |
 | `core/tests/test_production_settings.py` (extended) | `build-only`, `dev-only-*`, empty, 1-character, blank and under-32-character `SECRET_KEY` / `SIGNALS_SALT` / `INTERNAL_TOKEN` / `CF_ORIGIN_TOKEN` stop startup; Turnstile placeholders too; `SITE_BASE_URL` with a path, query, fragment, userinfo, localhost, private/loopback IP or a dotless host stops startup; the Dockerfile's collectstatic values satisfy those checks and are not `build-only`; an unhandled exception under production settings logs an ERROR with traceback to stderr while ADMINS stays empty and no form data appears; `Permissions-Policy` allows only the door camera and the scanner uses nothing else; `LOGIN_REDIRECT_URL` is the staff home; `gha-creds-*.json` is in `.dockerignore` and `.gitignore` |
 
+## Privacy review 2026-12-15
+
+All of these fail on `main` and pass on `feat/privacy-erasure`.
+
+| Test | Assert |
+|---|---|
+| `voting/tests/test_notice_gate.py::test_vote_get_is_a_closed_page_without_form_or_cookie` | notice incomplete, vote window → closed page (PHASE-SOON), no form, no CSRF token, no voter cookie |
+| `voting/tests/test_notice_gate.py::test_vote_post_is_refused_and_stores_nothing` | notice incomplete → POST 403 + closed page, no ballot, no cookie |
+| `voting/tests/test_notice_gate.py::test_home_has_no_vote_links_while_the_gate_keeps_the_vote_closed` | no `/vote/` link on the home page while the vote is gated (`vote_open`) |
+| `voting/tests/test_notice_gate.py::test_results_pages_do_not_depend_on_the_notice` | `/vote/results/` and the post-close `/vote/` totals stay as they were |
+| `core/tests/test_erase_person.py` (24 tests) | `erase_person`: report-only without `--yes`, output free of personal data, exactly one selector, phone normalised like the forms; player anonymised and nobody else touched; old manage link and badge token dead; phone free and not inherited; seat released before the draw; after the draw the bracket, JSON and print sheet still render with `player-<id>` and a played match keeps its winner; invitations with the same phone scrubbed, tokens dead, checked-in keeps status; outbox deleted, shared address keeps the other person's queued mail; attempts deleted; typed reasons blanked for them only; admin history; exactly one personal-data-free audit row; idempotent; every phase |
+| `core/tests/test_retention_review.py::test_purge_blanks_typed_reasons_but_keeps_the_audit_rows` | `purge_pii` blanks `reason` in audit rows, keeps the rows, actor, action, object id |
+| `core/tests/test_retention_review.py::test_a_failed_email_loses_its_body_at_the_final_failure` | a mail that reaches `failed` keeps recipient and subject, loses its body |
+| `core/tests/test_retention_review.py::test_a_retried_row_with_a_cleared_body_is_not_sent_empty` | the admin "retry" on a cleared row fails again instead of sending an empty mail |
+| `core/tests/test_retention_review.py::test_a_purged_player_gets_a_new_badge_token_too` | `purge_pii` replaces `Player.checkin_token` |
+| `core/tests/test_retention_review.py::test_the_purge_leaves_no_failed_mail_at_all`, `::test_purge_strips_signals_but_keeps_status_and_hashes` | pins (they pass on `main` too): failed mail does not survive the purge; ballot status and hashes stay, signals go |
+| `invitations/tests/test_consent_at.py` | `Invitation.consent_at` set on self-service creation, NULL for staff rows, unchanged by a repeat, never rendered, `editable=False` |
+| `core/tests/test_privacy_notice_content.py` | the attendance paragraphs are in the notice, add no `[placeholder]`, and match `docs/content-ar.md` row for row |
+
 ## CI (GitHub Actions)
 
 - Job 1: ruff check + format check.

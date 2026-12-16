@@ -11,7 +11,7 @@ from django.core import signing
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
-from core import turnstile
+from core import privacy, turnstile
 from core.models import Game
 from core.phases import Phase, current_phase
 from core.security import came_through_cloudflare, client_ip
@@ -101,6 +101,11 @@ def vote(request):
             return render(request, "core/closed.html", {"message_key": "PHASE_SOON"})
         # After close: show results (docs/voting.md: publish counted + held totals).
         return results(request)
+
+    # The vote sets a cookie and stores hashed network/browser + ballots, so it waits for a
+    # complete privacy notice like /register/ and /attend/ (privacy review 2026-12-15).
+    if not privacy.notice_complete():
+        return phase_closed(request, "PHASE_SOON", status=403 if request.method == "POST" else 200)
 
     games = Game.objects.filter(status=Game.Status.CANDIDATE)
     token = _get_voter_token(request)

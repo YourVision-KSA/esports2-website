@@ -187,6 +187,7 @@ seats, the rest = player2 seats), so lone players land in different quarters/hal
 | status | `created` → `sent` → `checked_in` \| `revoked`. Self-service rows are born `sent` (their confirmation email is queued in the same transaction, and only SENT badges check in) |
 | sent_at / checked_in_at | datetimes |
 | last_emailed_at | when the badge email was last queued for THIS row (per-badge resend window, team audit 2026-12-09) |
+| consent_at | nullable: when a self-service attendee ticked the privacy-notice box (set by `register_attendee` on creation only, like `Player.consent_at`; NULL for staff-created VIP rows, whose people never saw the form; a repeat registration does not move it). `editable=False`, shown nowhere public and not in the admin form. Rows created before migration 0006 stay NULL (no backfill: the time was never recorded) |
 | checked_in_by | FK → staff user |
 
 **uniq_active_attendee_phone**: partial unique constraint on (kind, contact_phone) for
@@ -271,8 +272,37 @@ Append-only: no update/delete paths in app code; excluded from admin editing.
 ## Retention
 
 - Raw ballot `signals`: strip 14 days after the vote closes (keep status + hashes for audit)
-  — `manage.py strip_vote_signals` (refuses earlier).
+  — `manage.py strip_vote_signals` (refuses earlier). What stays on a ballot after that, and
+  after `purge_pii`: status, `ip_hash`, `ua_hash`, `token_hash`, `asn`, reasons. The hashes
+  are HMACs keyed with `SIGNALS_SALT` (the token hash is a SHA-256 of a random token):
+  **deleting `SIGNALS_SALT` at end of life is what makes them unlinkable**, and the privacy
+  notice (S7-P2) words it that way («البصمات المتبقية»). Code, voting.md and this section
+  agree; deleting the hashes earlier would break the one-ballot rule and the audit trail.
+  `asn` is a network-operator number, not a person; the notice does not name it (owner /
+  lawyer question).
 - Player, Registration (PII fields), Invitation contacts, OutboxEmail: delete at the published
   retention deadline (30–90 days post-event, DEC-08). Keep: anonymized results (gamer tags
   only, if the privacy notice says so — DEC-08), Game, Match (winner names replaced per
   notice), AuditLog with actor=staff only.
+- `purge_pii` also blanks the typed free text staff left in audit rows (`before`/`after` keys
+  listed in `core/erasure.py` → `FREE_TEXT_AUDIT_KEYS`, today `reason`) and replaces every
+  player's badge token; the audit row itself (action, model, object id, actor, time) stays.
+  Outbox rows are deleted outright, failed ones included. An outbox email that reaches its
+  final `failed` state loses its body at that moment (it holds a manage/badge link and a
+  name); recipient, subject and `last_error` stay. The admin "retry" action can no longer
+  resend such a row: `send_due` fails an empty-body row again instead of mailing it.
+- **One person, on request:** `manage.py erase_person --phone | --player-id | --invitation-id
+  [--yes]` (runbook: operations.md → Erasing one person). Same rules as `purge_pii`, for one
+  person, in any phase and after the draw: Player anonymised (`player-<id>`, `purged-<id>`,
+  no email, new badge and manage tokens); every Registration keeps its row and status but
+  its gamer tag becomes `player-<id>`, so Match rows and brackets keep working (an active
+  registration that is in no match is withdrawn first, so the waitlist moves up); invitations
+  with the same normalised phone are scrubbed, their token replaced, unused ones revoked
+  (checked-in ones keep their status); outbox rows to the person's addresses are deleted
+  (on an address shared with another person only the rows that name this person or carry
+  this person's badge token); registration attempts for their registrations or phone hash
+  are deleted; typed reasons in their audit rows are blanked and their admin history
+  anonymised. Exactly one new `person.erase` AuditLog row, ids and counts only (the seat
+  release adds the usual `registration.withdraw` / `registration.promote` rows, which hold
+  no personal data). Output never prints a name, phone or address.
+

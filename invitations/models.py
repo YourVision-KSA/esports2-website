@@ -38,6 +38,10 @@ class Invitation(models.Model):
     # keys on it (invitations/services.py): an email about a different badge sharing
     # the same inbox must not swallow this badge's resend (team audit 2026-12-09).
     last_emailed_at = models.DateTimeField(null=True, blank=True)
+    # When a self-service attendee ticked the privacy-notice box (like Player.consent_at).
+    # NULL for staff-created rows: those people never saw the form. editable=False keeps it
+    # out of the admin form; no template shows it (privacy review 2026-12-15).
+    consent_at = models.DateTimeField(null=True, blank=True, editable=False)
     checked_in_at = models.DateTimeField(null=True, blank=True)
     checked_in_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL

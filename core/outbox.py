@@ -34,6 +34,13 @@ def send_due(limit: int = 50) -> int:
             .order_by("created_at")[:limit]
         )
         for email in due:
+            if not email.body_text:
+                # A failed row whose body was cleared, put back in the queue by the admin
+                # "retry" action: sending it would deliver an empty mail. Fail it again.
+                email.status = OutboxEmail.Status.FAILED
+                email.last_error = "body was cleared after the final failure; cannot retry"
+                email.save()
+                continue
             email.attempts += 1
             try:
                 send_mail(
@@ -49,6 +56,10 @@ def send_due(limit: int = 50) -> int:
                 # them) stay out of the logs; details live in last_error (admin).
                 if email.attempts >= settings.OUTBOX_MAX_ATTEMPTS:
                     email.status = OutboxEmail.Status.FAILED
+                    # Never sent again, so nothing needs the body — and it holds a
+                    # credential link (manage or badge) and a name. The recipient and
+                    # subject stay for the record (privacy review 2026-12-15).
+                    email.body_text = ""
                     # ERROR so the log-based alert fires (docs/operations.md → Monitoring)
                     log.error(
                         "outbox email %s permanently failed after %s attempts",
