@@ -6,6 +6,8 @@ computed queries over status=counted — never stored counters.
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
+from django.db.models.functions import Lower
 
 
 class Ballot(models.Model):
@@ -14,8 +16,20 @@ class Ballot(models.Model):
         HELD = "held", "Held for review"
         INVALIDATED = "invalidated", "Invalidated"
 
-    # HMAC of the voter token — the one-ballot rule (unique).
+    # HMAC of the voter token — the one-ballot-per-browser rule (unique).
     token_hash = models.CharField(max_length=64, unique=True)
+    # Voter identity (vote definition 2026-12-16: one vote per person). The form
+    # normalizes before these are stored: phone to +9665XXXXXXXX (registration's
+    # normalize_phone), email to the IDNA/lower-case domain spelling (same as /attend/).
+    # Blank on ballots cast before this change and after purge_pii.
+    voter_name = models.CharField(max_length=120, blank=True)
+    voter_phone = models.CharField(max_length=20, blank=True)
+    voter_email = models.EmailField(max_length=254, blank=True)
+    # Team question (2026-12-16): asked on every ballot. NULL = the ballot predates
+    # the question; team_size (2–5) only when has_team is True.
+    # Not personal data: purge_pii leaves both (they feed the organisers' planning).
+    has_team = models.BooleanField(null=True, blank=True)
+    team_size = models.PositiveSmallIntegerField(null=True, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.COUNTED)
     turnstile_passed = models.BooleanField(default=False)
     # HMAC hashes only; raw IP/UA are never stored (CLAUDE.md hard rule 7).
@@ -34,6 +48,24 @@ class Ballot(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            # One vote per person: a second ballot with the same email or the same phone
+            # is refused at the database, so a race cannot slip a duplicate through
+            # (same pattern as the one-per-token unique above). Blanks are exempt:
+            # pre-change ballots and purged rows must not collide with each other.
+            # Lower(): the email's local part is stored as typed but compared without
+            # case; the domain is already IDNA/lower-cased by the form.
+            models.UniqueConstraint(
+                Lower("voter_email"),
+                name="uniq_ballot_voter_email",
+                condition=~Q(voter_email=""),
+            ),
+            models.UniqueConstraint(
+                "voter_phone",
+                name="uniq_ballot_voter_phone",
+                condition=~Q(voter_phone=""),
+            ),
+        ]
 
     def __str__(self):
         return f"ballot {self.pk} [{self.status}]"

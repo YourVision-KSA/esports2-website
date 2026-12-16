@@ -82,9 +82,17 @@ def cast_ballot(
     ip: str,
     ua: str,
     asn: int | None = None,
+    voter_name: str = "",
+    voter_phone: str = "",
+    voter_email: str = "",
+    has_team: bool | None = None,
+    team_size: int | None = None,
 ) -> Ballot:
     """Create the ballot + choices atomically. Raises AlreadyVoted on a duplicate
-    token (the unique token_hash turns the race into an IntegrityError)."""
+    token, email or phone (each unique constraint turns the race into an
+    IntegrityError). voter_phone/voter_email arrive already normalized by VoterForm —
+    the constraints compare the stored values, so an unnormalized caller would
+    reopen the one-vote-per-person rule."""
     # Validate choices: exact count, all candidate games (docs/voting.md 2b).
     games = list(Game.objects.filter(pk__in=choice_ids, status=Game.Status.CANDIDATE))
     if (
@@ -106,6 +114,11 @@ def cast_ballot(
             )
             ballot = Ballot.objects.create(
                 token_hash=token_hash(voter_token),
+                voter_name=voter_name,
+                voter_phone=voter_phone,
+                voter_email=voter_email,
+                has_team=has_team,
+                team_size=team_size,
                 status=status,
                 held_reason=held_reason,
                 turnstile_passed=turnstile_ok is True,

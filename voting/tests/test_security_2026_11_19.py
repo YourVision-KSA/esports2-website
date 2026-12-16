@@ -19,12 +19,23 @@ pytestmark = pytest.mark.django_db
 def cast(games, token, ip, turnstile=True, ua="UA", asn=None):
     return services.cast_ballot(
         voter_token=token,
-        choice_ids=[g.pk for g in games[:3]],
+        choice_ids=[g.pk for g in games[:1]],
         turnstile_ok=turnstile,
         ip=ip,
         ua=ua,
         asn=asn,
     )
+
+
+def voter_fields(i):
+    """Distinct voter identity per i (one vote per person — unique email/phone)."""
+    return {
+        "full_name": f"زائر {i}",
+        "phone": f"05123457{i:02d}",
+        "email": f"nat-voter{i}@example.com",
+        "consent": "on",
+        "has_team": "no",  # the team question (2026-12-16) is required on every ballot
+    }
 
 
 # --------------------------------------------------------------------------- YV-34
@@ -36,12 +47,15 @@ def test_unsolved_ballots_do_not_push_real_voters_into_held(
 ):
     """Reviewer PoC test_unsolved_turnstile_ballots_stored_and_poison_network: a few
     token-less POSTs from the campus NAT put every real voter that hour into HELD."""
-    ids = [str(g.pk) for g in candidate_games[:3]]
+    ids = [str(candidate_games[0].pk)]
     nat = "198.51.100.9"
-    for _ in range(settings.VOTE_IP_HOURLY_LIMIT):
+    for i in range(settings.VOTE_IP_HOURLY_LIMIT):
         c = Client()
         c.get("/vote/", REMOTE_ADDR=nat)
-        assert c.post("/vote/", {"choices": ids}, REMOTE_ADDR=nat).status_code == 200
+        assert (
+            c.post("/vote/", {"choices": ids, **voter_fields(i)}, REMOTE_ADDR=nat).status_code
+            == 200
+        )
     assert Ballot.objects.filter(held_reason="turnstile").count() == settings.VOTE_IP_HOURLY_LIMIT
 
     monkeypatch.setattr("core.turnstile.verify", lambda token, ip="": token == "solved")
@@ -49,7 +63,7 @@ def test_unsolved_ballots_do_not_push_real_voters_into_held(
     real.get("/vote/", REMOTE_ADDR=nat)
     real.post(
         "/vote/",
-        {"choices": ids, "cf-turnstile-response": "solved"},
+        {"choices": ids, "cf-turnstile-response": "solved", **voter_fields(99)},
         REMOTE_ADDR=nat,
         HTTP_USER_AGENT="real student",
     )

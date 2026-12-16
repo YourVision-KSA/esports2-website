@@ -28,7 +28,7 @@ def test_unusual_digits_in_choices_do_not_crash(client, candidate_games, value):
 def _ballot(candidate_games, status=Ballot.Status.HELD):
     ballot = services.cast_ballot(
         voter_token="t",
-        choice_ids=[g.pk for g in candidate_games[:3]],
+        choice_ids=[candidate_games[0].pk],
         turnstile_ok=False,
         ip="203.0.113.1",
         ua="UA",
@@ -45,12 +45,12 @@ def test_ballot_status_cannot_be_edited_on_the_change_form(admin_client, candida
             "status": "counted",
             "held_reason": "",
             "invalidated_reason": "",
-            "choices-TOTAL_FORMS": "3",
-            "choices-INITIAL_FORMS": "3",
+            "choices-TOTAL_FORMS": "1",
+            "choices-INITIAL_FORMS": "1",
             "choices-MIN_NUM_FORMS": "0",
             "choices-MAX_NUM_FORMS": "1000",
             **{f"choices-{i}-id": c.pk for i, c in enumerate(ballot.choices.all())},
-            **{f"choices-{i}-ballot": ballot.pk for i in range(3)},
+            **{f"choices-{i}-ballot": ballot.pk for i in range(1)},
         },
     )
     ballot.refresh_from_db()

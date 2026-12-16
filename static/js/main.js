@@ -70,6 +70,33 @@
     });
   });
 
+  /* ---- form errors: a rejected submit reloads the page at the top, but the error sits
+     mid-page under its field — jump there and focus the field so the visitor lands where
+     the fix is. The top error box (.error[role=alert]) wins over field errors: it explains
+     the whole-form problem (e.g. no game picked). */
+  var firstError = document.querySelector(".error[role='alert'], .errorlist");
+  if (firstError) {
+    var errWrap = firstError.closest(".field, fieldset") || firstError;
+    /* No behavior given: the html scroll-behavior rule decides (smooth; instant
+       under prefers-reduced-motion) — same as every other scroll on the site. */
+    errWrap.scrollIntoView({ block: "center" });
+    var errInput = errWrap.querySelector("input, select, textarea");
+    if (errInput) errInput.focus({ preventScroll: true });
+  }
+
+  /* ---- vote team question: the team-size row [data-team-size] shows only after the
+     "yes" answer. Ships visible (progressive enhancement): without JS the server simply
+     discards a size posted with "no" (voting/forms.py clean). */
+  var sizeRow = document.querySelector("[data-team-size]");
+  if (sizeRow) {
+    var yesRadio = document.querySelector('input[name="has_team"][value="yes"]');
+    var syncTeam = function () { sizeRow.hidden = !(yesRadio && yesRadio.checked); };
+    document.querySelectorAll('input[name="has_team"]').forEach(function (radio) {
+      radio.addEventListener("change", syncTeam);
+    });
+    syncTeam();
+  }
+
   if (!("IntersectionObserver" in window)) return;
 
   /* ---- section reveals: .reveal rises+fades on first entry. */

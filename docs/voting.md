@@ -4,6 +4,18 @@ Security-critical. The vote is **open to everyone, unverified, and advisory**. T
 accepted the residual risk below. Goal: make casual and scripted abuse expensive and
 detectable, never claim it is a verified election.
 
+> **Amendment 2026-12-16 (Hussein, pending owner sign-off under DEC-03):** the ballot is
+> now **identified** — the voter enters name, phone and email on the form, picks **one**
+> game (`CHOICES_PER_BALLOT = 1`), and votes **once per person**: unique constraints on
+> the normalized phone and the lower-cased email (voting/models.py) back the token rule
+> below. Phone uses registration's `normalize_phone`; email uses the attendance form's
+> IDNA/lower-case domain rule. Declared identity is **not verified** (no OTP, no email
+> link), so the vote stays advisory; everything else in this spec still applies, and
+> `purge_pii` wipes the three voter fields with the rest of the event's PII.
+> Same day, later: every ballot also asks **«هل لديك فريق؟»** and, on yes, the team
+> size (2–5) — stored as `Ballot.has_team`/`team_size`; a size posted with «لا» is
+> discarded (voting/forms.py clean). Planning data, not PII: `purge_pii` leaves both.
+
 ## Ballot flow
 
 1. GET `/vote/`: if the browser has no voter-token cookie, generate one (128-bit random),

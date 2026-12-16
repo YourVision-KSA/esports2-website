@@ -197,7 +197,7 @@ server-side phase gating · backups/PITR · the printed event-day fallback.
 |---|---|---|---|
 | DEC-01 | Final event dates + venue | ASAP (this week) | OPEN |
 | DEC-02 | Public site name stays "يوم الرياضات الإلكترونية" or rebrands to "تجمع الرياضات الإلكترونية" | W1 | OPEN |
-| DEC-03 | Vote definition: candidate game list, choices per ballot (provisional: pick 3), window dates, counting-rules text approved | before G1 | OPEN |
+| DEC-03 | Vote definition: candidate game list, choices per ballot (provisional since 2026-12-16: pick 1, identified voter — name/phone/email, one vote per person; was pick 3 anonymous), window dates, counting-rules text approved | before G1 | OPEN |
 | DEC-04 | Final domain + Cloudflare account owner | before G1 | OPEN |
 | DEC-05 | GCP billing/trial account owner; sccc credit terms checked (contingency) | this week | OPEN |
 | DEC-06 | University residency/hosting answer | before G1 (default: GCP Dammam) | OPEN |

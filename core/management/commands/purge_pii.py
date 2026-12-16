@@ -62,7 +62,9 @@ class Command(BaseCommand):
         )
         n_mail = OutboxEmail.objects.count()
         OutboxEmail.objects.all().delete()
-        Ballot.objects.all().update(signals=None)
+        # Voter identity (vote definition 2026-12-16): wiped with the rest of the PII.
+        # Blank values are exempt from the one-vote-per-person unique constraints.
+        Ballot.objects.all().update(signals=None, voter_name="", voter_phone="", voter_email="")
         StaffLoginFailure.objects.all().delete()
         # Admin history of personal-data models: keep WHO did WHAT and WHEN (useful after
         # the event), drop the object's name. object_repr is the model's __str__ at the

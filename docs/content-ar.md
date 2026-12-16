@@ -78,8 +78,20 @@ New cards (game names come from the DB; display names DRAFT, pending vote + owne
 | Key | Text | Status |
 |---|---|---|
 | GAME-RL | روكيت ليج — ROCKET LEAGUE — 1v1 — 16 لاعبًا | DRAFT |
-| GAME-FIFA | فيفا — EA SPORTS FC — 1v1 — 16 لاعبًا | DRAFT |
-| GAME-COD | كول أوف ديوتي — CALL OF DUTY — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-FIFA | فيفا — EA SPORTS FC 26 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-COD | كول أوف ديوتي — CALL OF DUTY: BLACK OPS 7 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-TEKKEN | تيكن — TEKKEN 8 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-VAL | فالورانت — VALORANT — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-CS2 | كاونتر سترايك 2 — COUNTER-STRIKE 2 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-DOTA | دوتا 2 — DOTA 2 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-LOL | ليج أوف ليجيندز — LEAGUE OF LEGENDS — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-SF6 | ستريت فايتر 6 — STREET FIGHTER 6 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-FN | فورتنايت — FORTNITE — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-PUBGM | ببجي موبايل — PUBG MOBILE — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-OW2 | أوفرواتش 2 — OVERWATCH 2 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-SMASH | سوبر سماش برذرز — SUPER SMASH BROS. ULTIMATE — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-GGST | قيلتي قير سترايف — GUILTY GEAR -STRIVE- — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-FF | فيتل فيوري — FATAL FURY: CITY OF THE WOLVES — 1v1 — 16 لاعبًا | DRAFT |
 | SEATS-LEFT | المقاعد المتبقية: {n} | DRAFT |
 | SEATS-FULL | اكتملت المقاعد — يمكنك الانضمام إلى قائمة الانتظار | DRAFT |
 
@@ -164,13 +176,18 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | Key | Text |
 |---|---|
 | VOTE-TITLE | صوّت لاختيار ألعاب البطولات | DRAFT — needs owner review (wording edited 2026-12-07) |
-| VOTE-INSTR | اختر {n} من القائمة. صوت واحد لكل متصفح. | DRAFT — needs owner review (wording edited 2026-12-07) |
+| VOTE-INSTR | اختر لعبة واحدة من القائمة. صوت واحد لكل شخص. | DRAFT — needs owner review (vote redefined 2026-12-16: one game, one vote per person) |
+| VOTE-FIELD-EMAIL | البريد الإلكتروني | DRAFT — needs owner review (added 2026-12-16; required on the vote form) |
+| VOTE-TEAM-Q | هل لديك فريق؟ | DRAFT — needs owner review (added 2026-12-16; asked on every ballot) |
+| VOTE-TEAM-YES | نعم، لدي فريق | DRAFT — needs owner review (added 2026-12-16) |
+| VOTE-TEAM-NO | لا | DRAFT — needs owner review (added 2026-12-16) |
+| VOTE-TEAM-SIZE | عدد أعضاء الفريق | DRAFT — needs owner review (added 2026-12-16; required when the answer is «نعم»; options 2–5) |
 | VOTE-SUBMIT | إرسال الصوت |
 | VOTE-DONE | تم تسجيل صوتك، شكرًا لمشاركتك. | DRAFT — needs owner review (wording edited 2026-12-07) |
 | VOTE-HELD-SAME-PAGE | (held ballots see VOTE-DONE — no separate message) |
 | VOTE-DUP | لقد شاركت في التصويت مسبقًا. |
 | VOTE-CLOSED | انتهى التصويت. تابعنا لمعرفة الألعاب المختارة. | DRAFT — needs owner review (wording edited 2026-12-07) |
-| VOTE-RULES | قواعد الاحتساب: صوت واحد لكل متصفح. تُرصد الأصوات المشبوهة آليًا وتُراجع، وقد تُستبعد الأصوات المكررة أو الصادرة عن برامج آلية. نتيجة التصويت استرشادية وتساعد المنظمين في اختيار الألعاب، وقرار المنظمين نهائي. | DRAFT — needs owner review (wording edited 2026-12-07) |
+| VOTE-RULES | قواعد الاحتساب: صوت واحد لكل شخص. تُرصد الأصوات المشبوهة آليًا وتُراجع، وقد تُستبعد الأصوات المكررة أو الصادرة عن برامج آلية. نتيجة التصويت استرشادية وتساعد المنظمين في اختيار الألعاب، وقرار المنظمين نهائي. | DRAFT — needs owner review (wording edited 2026-12-07) |
 | VOTE-RESULTS-TITLE | نتائج التصويت |
 | VOTE-RESULTS-NOTE | الأصوات المحتسبة: {counted} · الأصوات قيد المراجعة أو المستبعدة: {held} | DRAFT — needs owner review (wording edited 2026-12-07) |
 

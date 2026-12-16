@@ -140,8 +140,9 @@ LOGIN_URL = "/staff/login/"
 # HMAC salt for hashing IPs/UAs. Raw values are NEVER stored (CLAUDE.md rule 7).
 SIGNALS_SALT = env("SIGNALS_SALT", default="dev-only-salt")
 
-# Voting (docs/voting.md). CHOICES_PER_BALLOT is provisional — DEC-03.
-CHOICES_PER_BALLOT = env.int("CHOICES_PER_BALLOT", default=3)
+# Voting (docs/voting.md). CHOICES_PER_BALLOT is provisional — DEC-03
+# (2026-12-16: one game per ballot, identified voter — Hussein's vote definition).
+CHOICES_PER_BALLOT = env.int("CHOICES_PER_BALLOT", default=1)
 VOTE_IP_HOURLY_LIMIT = env.int("VOTE_IP_HOURLY_LIMIT", default=5)
 VOTE_UA_IP_10MIN_LIMIT = env.int("VOTE_UA_IP_10MIN_LIMIT", default=3)
 VOTER_COOKIE_NAME = "vt"

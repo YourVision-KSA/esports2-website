@@ -27,14 +27,21 @@ Registration and brackets exist only for `confirmed` games.
 
 ## Ballot + BallotChoice (voting)
 
-One ballot per voter token. Choices per ballot = `CHOICES_PER_BALLOT` setting (DEC-03;
-provisionally 3 — "pick the 3 games you want").
+One ballot per voter token **and per person** (2026-12-16 vote redefinition, Hussein:
+the voter enters name, phone and email; one vote each, one game only). Choices per
+ballot = `CHOICES_PER_BALLOT` setting (DEC-03; provisionally 1 since 2026-12-16,
+was 3).
 
 **Ballot**
 
 | Field | Notes |
 |---|---|
-| token_hash | **unique** — HMAC-SHA256 of the voter token; the one-ballot rule |
+| token_hash | **unique** — HMAC-SHA256 of the voter token; the one-ballot-per-browser rule |
+| voter_name | voter's name as typed (PII — wiped by purge_pii) |
+| voter_phone | normalized `+9665XXXXXXXX` (registration's normalize_phone); **unique where non-blank** — one vote per phone |
+| voter_email | local part as typed, domain IDNA/lower (attend form's rule); **unique on Lower() where non-blank** — one vote per email |
+| has_team | nullable bool — team question asked on every ballot (2026-12-16); NULL = the ballot pre-dates the question. Not PII: survives purge_pii |
+| team_size | nullable 2–5 — only when has_team is true |
 | status | `counted` \| `held` \| `invalidated` |
 | turnstile_passed | bool |
 | ip_hash, ua_hash | HMAC-SHA256 with `SIGNALS_SALT`; raw values never stored. ip_hash is of the client network (IPv4 address / IPv6 /64) |

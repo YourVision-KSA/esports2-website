@@ -423,9 +423,52 @@ details p { padding-block-start: 8px; font-size: 14px; color: var(--muted); max-
 .choice .en { font-family: var(--num); font-size: 10px; letter-spacing: 0.1em; color: var(--muted); direction: ltr; }
 .choice:has(input:checked) { border: 2px solid var(--accent); padding: 13px 15px; box-shadow: 0 0 24px -8px rgb(var(--accent-rgb) / 0.27); }
 
+/* ---- vote ballot: the game-card look on a checkbox (templates/voting/form.html) ---- */
+.vote-funnel { max-width: 720px; }
+.vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.vote-card {
+  position: relative; display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line-strong); overflow: hidden;
+  cursor: pointer; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.vote-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.vote-card input {
+  position: absolute; z-index: 1; inset-block-start: 12px; inset-inline-start: 12px;
+  width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer;
+}
+.vote-card .media { position: relative; display: block; height: 120px; overflow: hidden; }
+.vote-card .media img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: saturate(0.8); transition: transform 0.3s, filter 0.3s;
+}
+.vote-card:hover .media img { transform: scale(1.05); }
+.vote-card .media .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgb(var(--bg-rgb) / 0.92), rgb(var(--accent-rgb) / 0.05)); }
+.vote-card .media .plat {
+  /* Physical `left`: the chip's dir="ltr" would flip inset-inline-* on itself and
+     land it on the checkbox (which sits at the page's inline-start = visual right). */
+  position: absolute; top: 10px; left: 10px;
+  font-family: var(--num); font-size: 10px; letter-spacing: 0.12em; direction: ltr;
+  color: var(--muted); background: rgb(var(--bg-rgb) / 0.72); border: 1px solid var(--line);
+  padding: 3px 8px;
+}
+.vote-card .media .title-row {
+  position: absolute; inset-block-end: 10px; inset-inline: 14px;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+}
+.vote-card .media .name { font-weight: 700; font-size: 18px; }
+.vote-card .media .en { font-family: var(--num); font-size: 10px; letter-spacing: 0.12em; color: var(--accent); direction: ltr; }
+.vote-card .rule { display: block; height: 3px; opacity: 0.35; transition: opacity 0.2s; }
+.vote-card:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 32px -8px rgb(var(--accent-rgb) / 0.45); }
+.vote-card:has(input:checked) .media img { filter: saturate(1.1); }
+.vote-card:has(input:checked) .rule { opacity: 1; }
+.vote-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 form p, form .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+/* hidden must win over the display values above (UA [hidden] loses to any author display).
+   main.js toggles the vote team-question blocks with the hidden attribute. */
+form .field[hidden], .team-panel[hidden] { display: none; }
 label { font-weight: 600; font-size: 14px; }
-input[type="text"], input[type="tel"], input[type="email"] {
+input[type="text"], input[type="tel"], input[type="email"], select {
   background: var(--bg-2); border: 1px solid var(--line-strong); color: var(--text);
   padding: 12px 14px; font-size: 15px; font-family: var(--sans);
 }
@@ -756,6 +799,9 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
   .hero-ctas .btn { flex: 1 1 100%; }
   .path-card { min-height: 220px; }
   .sched-row { gap: 14px; }
+  .vote-grid { gap: 12px; }
+  .vote-card .media { height: 104px; }
+  .vote-card .media .name { font-size: 16px; }
   .nav ul { gap: 4px 14px; font-size: 14px; }
   .brand-emblem { width: 48px; }
   .brand-title { font-size: 17px; }
@@ -767,7 +813,7 @@ button[type="submit"].btn-secondary-sm:hover { background: var(--surface); borde
   html { scroll-behavior: auto; }
   .ticker-track, .live-dot, .match-cell.updated { animation: none; }
   .reveal { opacity: 1; transform: none; transition: none; }
-  .btn, .game-card, .game-card .media img { transition: none; }
+  .btn, .game-card, .game-card .media img, .vote-card, .vote-card .media img, .vote-card .rule { transition: none; }
 }
 
 /* VIP invitation QR (inline SVG from invitations/views.py) */

@@ -163,9 +163,11 @@ def test_fill_handles_two_placeholders():
 
 
 def test_vote_form_number_is_inside_the_sentence(client, candidate_games):
+    """Originally: the pick-3 count sat inside the Arabic sentence. Since the 2026-12-16
+    vote redefinition the instruction has no number — assert it renders whole instead."""
     set_phase(Phase.VOTE)
     body = client.get("/vote/").content.decode()
-    assert re.search(r"اختر\s*<b[^>]*>3</b>\s*من القائمة", body)
+    assert CONTENT["VOTE_INSTR"] in body
 
 
 def test_vote_results_values_sit_after_their_labels(client):

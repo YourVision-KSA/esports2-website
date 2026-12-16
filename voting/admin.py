@@ -20,14 +20,27 @@ class ChoiceInline(admin.TabularInline):
 
 @admin.register(Ballot)
 class BallotAdmin(admin.ModelAdmin):
-    list_display = ("id", "status", "held_reason", "turnstile_passed", "asn", "created_at")
+    list_display = (
+        "id",
+        "voter_name",
+        "status",
+        "held_reason",
+        "turnstile_passed",
+        "asn",
+        "created_at",
+    )
     list_filter = ("status", "held_reason", "turnstile_passed")
-    search_fields = ("ip_hash", "asn")
+    search_fields = ("ip_hash", "asn", "voter_name", "voter_phone", "voter_email")
     # Everything read-only: status moves ONLY through the bulk actions below, which write
     # the AuditLog (audit 2026-11-13, finding 12 — the change form used to let status be
     # edited with only Django's LogEntry as a trace).
     readonly_fields = (
         "token_hash",
+        "voter_name",
+        "voter_phone",
+        "voter_email",
+        "has_team",
+        "team_size",
         "status",
         "held_reason",
         "invalidated_reason",
