@@ -6,6 +6,14 @@ style with interactive 3D scenes (Three.js). Visual design: **pending the new /d
 (DEC-15)** — `reference/prototype.html` is a **CONTENT reference only** (Arabic text + event
 info); never copy its code, colors, fonts or layout.
 
+## Current work and the team (read at the start of a session)
+
+- Open work list, owner decisions and how to run the site locally:
+  `docs/reviews/2026-12-16/README.md` (latest review). Design spec: `docs/reviews/2026-12-16/design-spec.md`.
+- The standing team lives in `.claude/` (agents, skills, `team/ROSTER.md`, `team/LESSONS.md`).
+  For multi-part work start it with `/team <goal>`; agents follow `.claude/skills/team-playbook`.
+- Local review with demo data in three phases: `scripts/review_demo/start.sh` (ports 8131–8133).
+
 ## Read first
 
 All design decisions live in `docs/`. Do not re-derive them; follow them. If a task conflicts
