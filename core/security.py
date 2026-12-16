@@ -3,8 +3,20 @@
 import hashlib
 import hmac
 import ipaddress
+import re
 
 from django.conf import settings
+
+# What a secret token can look like: secrets.token_urlsafe() output (A-Za-z0-9_-), well
+# under 64 characters. Anything else is not a token and must never reach a query.
+TOKEN_PATTERN = r"[A-Za-z0-9_-]{1,64}"
+_TOKEN_RE = re.compile(TOKEN_PATTERN)
+
+
+def is_token(value: str) -> bool:
+    """True when `value` has the shape of a token this site could have issued. Shape
+    only — says nothing about whether it exists. fullmatch, so a trailing newline fails."""
+    return bool(_TOKEN_RE.fullmatch(value or ""))
 
 
 def hmac_hash(value: str) -> str:

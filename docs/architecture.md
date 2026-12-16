@@ -76,7 +76,7 @@ deploy through the event; delete after archive + retention period. Backups + PIT
   Turnstile outage → votes go to the *held* bucket (registration instead rejects + retries —
   only 48 seats). Site down during the event → paper bracket is the master; results entered
   later.
-- **Auth:** staff only (Django auth + TOTP 2FA via django-otp; roles admin/referee/door as
+- **Auth:** staff only (Django auth + TOTP 2FA via django-otp; roles admin/referee/door/supervisor as
   groups). Players: secret manage links. Voters: signed tokens. No OAuth/SSO.
   `/staff/login/` checks password and TOTP code in one step with one generic error (a right
   password is never confirmed before the second factor) and has an app-side failure

@@ -13,7 +13,7 @@ Cache column = Cloudflare edge behavior (configured as cache rules, see docs/ope
 |---|---|---|---|---|
 | `/` | GET | all | 60 s | Single long page like the prototype: hero (3D), about, zones, schedule, prizes, rules, FAQ, sponsors, footer. Section anchors match the nav (`#tournaments` …). CTA buttons change per phase (vote / register / bracket). No forms. |
 | `/vote/` | GET | vote (shown in every phase) | **BYPASS** | In the vote window: ballot form + Turnstile widget + published counting rules. Before it opens: the closed page (PHASE-SOON). After it closes: the same totals page as `/vote/results/`. |
-| `/vote/` | POST | vote | BYPASS | Casts the ballot and answers on the same URL with the confirmation (VOTE-DONE) or the already-voted notice (VOTE-DUP) — there is no separate done page. Sets/reads the signed voter-token cookie. Rate-limited at edge + app. |
+| `/vote/` | POST | vote | BYPASS | Casts the ballot and answers on the same URL with the confirmation (VOTE-DONE) or the already-voted notice (VOTE-DUP) — there is no separate done page. Sets/reads the signed voter-token cookie. Checks run in the order of docs/voting.md (ticks, then cookie, then Turnstile). A network that already has `VOTE_UNSOLVED_PER_NETWORK_HOUR` unsolved ballots in the hour gets the same confirmation page but nothing is stored. Rate-limited at edge + app. |
 | `/vote/results/` | GET | after vote closes | BYPASS | Totals page (counted votes per game + counted/held totals, docs/voting.md). Before or during the vote: the closed page — the live tally stays hidden. |
 | `/register/` | GET | registration | BYPASS | Game chooser with live seats-left (server-rendered; indicative). |
 | `/register/<game-slug>/` | GET/POST | registration **and a complete privacy notice** (core/privacy.py) | BYPASS | Turnstile widget; POST verified server-side (fail or outage → rejected, retry) and rate-limited at edge + app (registration/abuse.py → 429). The registration form; on success redirect to the manage page and show the manage link prominently (REG-SAVE-LINK). If an email was provided, the manage link is also queued to it via the outbox (REG-LINK-EMAILED); email remains optional. |
@@ -45,10 +45,10 @@ page. Both enforced in the view via `current_phase()`, regardless of what links 
 
 | Route | Role | Notes |
 |---|---|---|
-| `/staff/` | per-model perms | Django admin: Games, SiteConfig (admin only), Ballots (hold/invalidate actions), Players/Registrations (remove, promote shown), Invitations (create, mark sent, revoke, CSV export), OutboxEmail, AuditLog (read-only). CSV exports admin-only + audit-logged. |
+| `/staff/` | per-model perms (admin, supervisor read-only) | Django admin: Games, SiteConfig (admin only), Ballots (hold/invalidate actions), Players/Registrations (remove, promote shown), Invitations (create, mark sent, revoke, CSV export), OutboxEmail, AuditLog (read-only). CSV exports admin-only + audit-logged. **Supervisor** (read-only, 2026-12-15): list and detail pages for Games, Players, Registrations, Ballots (filter by chosen game for the vote count), Invitations (all kinds), Matches and the AuditLog (who/what/when, no before/after) — no add, change, delete, action or export, no SiteConfig, Outbox or users. Contact details, tokens, invite/badge links and network hashes are not shown, and cannot be searched or filtered by (400 on a hidden field in the URL). |
 | `/staff/results/` | referee, admin | Mobile-friendly result entry: playable `pending` matches (optional `?game=<slug>` filter) → tap winner → optional score → save (POST/redirect/GET with a confirmation message). Thin wrapper over the result-entry transaction; a second phone entering the same match gets an Arabic error, first entry kept. (Cut-list item: fall back to Django admin.) |
 | `/staff/checkin/` | door (`invitations.checkin_invitation` only), admin | Camera QR scanner (`frontend/src/scanner.js`: getUserMedia + native BarcodeDetector, jsQR worker fallback) → **lookup** shows guest name/org (nothing written) → staff check ID → **confirm** → atomic check-in. Manual token/URL entry + searchable guest list feed the same lookup. Resolves BOTH QR kinds: VIP invitation tokens and player badge tokens (`Player.checkin_token`, valid only with a CONFIRMED registration — entry badges 2026-11-24). (Cut-list item: list page only.) |
-| `/staff/print/bracket/` | referee (`bracket.view_match`), admin | Printed fallback (print kit 2026-12-07): bracket sheets, one A4-landscape page per confirmed game (optional `?game=<slug>`). **Not phase-gated** — printed before day 1 while `/bracket/` still says "soon". Same match numbers (م1–م15) and gamer tags as the public tree; results already entered are printed, open slots are blank lines. Public data only → no audit row. Door → 403. |
+| `/staff/print/bracket/` | referee, supervisor (both `bracket.view_match`), admin | Printed fallback (print kit 2026-12-07): bracket sheets, one A4-landscape page per confirmed game (optional `?game=<slug>`). **Not phase-gated** — printed before day 1 while `/bracket/` still says "soon". Same match numbers (م1–م15) and gamer tags as the public tree; results already entered are printed, open slots are blank lines. Public data only → no audit row. Door → 403. The supervisor may open it: it is the public tree (gamer tags only). |
 | `/staff/print/players/` | **admin only** (superuser) | Printed fallback: CONFIRMED players per game (one A4 page each) with full name, gamer tag, **phone** and a tick box. PII: superuser-only even if a group holds `view_player`, `no-store`, **every view writes an AuditLog row** (`print.players`, count) — same rules as the CSV exports. Controlled copies, collected after the event. |
 | `/staff/print/vips/` | **admin only** (superuser) | Printed fallback for the door: SENT and CHECKED_IN invitations with guest name, organisation and a tick box — **no contact details** (the sheet goes to door volunteers). Superuser-only, `no-store`, audit-logged on every view (`print.vips`). |
 
@@ -56,15 +56,30 @@ Admin path note: serve Django admin at `/staff/` (not `/admin/`) and rate-limit 
 edge. Door/referee users get is_staff with narrow permissions via groups
 (`manage.py setup_roles`): **door** holds only `invitations.checkin_invitation` — no admin
 model at all, so no VIP contact details; **referee** holds view/change Match (results page
-+ read-only Match admin; corrections are admin-only). The Invitation, Player and
-Registration admins and all exports are superuser-only; invitation status, registration
++ read-only Match admin; corrections are admin-only); **supervisor** holds only `view_*`
+permissions (game, player, registration, ballot, ballotchoice, invitation, match,
+auditlog). Every action and every export is superuser-only (a non-superuser gets no action
+menu at all; Django would otherwise let a view-only user run a custom action), add/change
+on Invitation stays superuser-only, and for a non-superuser the Player, Registration,
+Invitation, Ballot and AuditLog admins list only the fields named in
+`supervisor_fields` (core/admin.py `SupervisorSafeMixin`). Invitation status, registration
 status and ballot status are read-only on change forms and move only through audited
 actions/services (audit 2026-11-13). `/staff/results/`, `/staff/checkin/` and `/staff/print/*` check
 staff + permission + a verified TOTP device (core/staff.py) themselves; the two print
-lists with personal data also require a superuser (`staff_page(..., superuser_only=True)`).
+lists with personal data also require a superuser (the supervisor included) (`staff_page(..., superuser_only=True)`).
 Print pages have no print button (an inline `onclick` is blocked by the production CSP);
 staff use the browser's Print, and the shared `@page { margin: 0 }` keeps the browser's
 header/footer (page URL) off the paper.
+
+## Tokens in URLs
+
+`<token>` in `/r/…` and `/invite/…` is matched by `core.converters.TokenConverter`
+(`[A-Za-z0-9_-]{1,64}`, the output of `secrets.token_urlsafe`). A segment of any other
+shape (a NUL byte, spaces, 5,000 characters) does not match a route and gets the **same
+themed 404** as an unknown token — no oracle, and nothing odd ever reaches the database.
+Tokens typed or scanned at `/staff/checkin/` go through `core.security.is_token` the same
+way: a malformed one is answered with CHECKIN-INVALID, like an unknown one. A
+non-numeric `match_id` posted to `/staff/results/` re-shows the page with STAFF-ERR-SAVE.
 
 ## Error pages
 

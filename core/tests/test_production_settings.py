@@ -17,14 +17,14 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 GOOD = {
-    "SECRET_KEY": "prod-secret",
-    "SIGNALS_SALT": "prod-salt",
+    "SECRET_KEY": "prod-secret-" + "k" * 40,
+    "SIGNALS_SALT": "prod-salt-" + "s" * 40,
     "TURNSTILE_SECRET": "0x4AAAAAAA-real-secret",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAA-real-site-key",
     "TURNSTILE_ENABLED": "True",
-    "INTERNAL_TOKEN": "prod-internal",
+    "INTERNAL_TOKEN": "prod-internal-" + "i" * 40,
     "SITE_BASE_URL": "https://esports.example.sa",
-    "CF_ORIGIN_TOKEN": "shield-secret",
+    "CF_ORIGIN_TOKEN": "shield-secret-" + "c" * 40,
     "ALLOW_NO_ORIGIN_SHIELD": "False",
     "ALLOWED_HOSTS": "esports.example.sa",
     "DATABASE_URL": "postgres://u:p@127.0.0.1:5432/x",
@@ -79,6 +79,17 @@ def test_complete_production_config_starts():
         ({"SITE_BASE_URL": ""}, "SITE_BASE_URL is not set"),
         ({"SITE_BASE_URL": "http://esports.example.sa"}, "SITE_BASE_URL must be"),
         ({"SITE_BASE_URL": "https://127.0.0.1:8000"}, "SITE_BASE_URL must be"),
+        # security review 2026-12-15, finding 5: path/query, local hosts, userinfo
+        ({"SITE_BASE_URL": "https://esports.example.sa/en/"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://esports.example.sa?x=1"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://esports.example.sa/#top"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://localhost"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://localhost:8000"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://192.168.1.5"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://[::1]"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://user@esports.example.sa"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://"}, "SITE_BASE_URL must be"),
+        ({"SITE_BASE_URL": "https://intranet"}, "SITE_BASE_URL must be"),
         ({"SECRET_KEY": ""}, "SECRET_KEY is not set"),
         ({"SECRET_KEY": "dev-only-change-me"}, "dev default"),
         ({"SIGNALS_SALT": "dev-only-salt"}, "dev default"),
@@ -90,9 +101,154 @@ def test_misconfigured_production_refuses_to_start(overrides, message):
     assert "Production misconfiguration" in result.stderr and message in result.stderr
 
 
+WEAK = [
+    "build-only",  # printed in the public Dockerfile before this fix
+    "dev-only-" + "x" * 40,  # any dev default, even a long one
+    "x",
+    " ",
+    "a" * 31,  # one short of the minimum
+    " " * 10 + "a" * 10 + " " * 20,  # long only because of the padding
+]
+
+
+@pytest.mark.parametrize(
+    "name", ["SECRET_KEY", "SIGNALS_SALT", "INTERNAL_TOKEN", "CF_ORIGIN_TOKEN"]
+)
+@pytest.mark.parametrize("weak", WEAK, ids=repr)
+def test_weak_or_public_secrets_are_refused(name, weak):
+    """Security review 2026-12-15, finding 5. (CF_ORIGIN_TOKEN is checked when it is set.)"""
+    result = load(**{name: weak})
+    assert result.returncode != 0
+    assert "Production misconfiguration" in result.stderr and name in result.stderr
+
+
+@pytest.mark.parametrize("name", ["TURNSTILE_SECRET", "TURNSTILE_SITE_KEY"])
+@pytest.mark.parametrize("weak", ["build-only", "dev-only-anything"])
+def test_turnstile_placeholders_are_refused(name, weak):
+    result = load(**{name: weak})
+    assert result.returncode != 0 and name in result.stderr
+
+
+def test_32_character_secret_is_accepted_and_trailing_slash_origin_is_fine():
+    result = load(SECRET_KEY="a" * 32, SITE_BASE_URL="https://esports.example.sa/")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["SITE_BASE_URL"] == "https://esports.example.sa"
+
+
+def test_dockerfile_collectstatic_values_pass_the_production_checks():
+    """The image build runs collectstatic under the production settings with its own
+    throwaway values. They must satisfy the runtime checks (not be weakened), and must not
+    be the public "build-only" string."""
+    import re
+
+    dockerfile = (ROOT / "Dockerfile").read_text()
+    run = re.search(r"RUN BUILD_SECRET=.*?collectstatic --noinput", dockerfile, re.S).group(0)
+    assert "build-only" not in dockerfile
+    assert "secrets.token_urlsafe(48)" in run  # random per build, 64 characters
+    assignments = dict(re.findall(r"\b([A-Z_]+)=(\S+)", run.replace("\\\n", " ")))
+    values = {
+        k: ("b" * 64 if v.startswith('"$BUILD_SECRET') else v) for k, v in assignments.items()
+    }
+    for name in ("SECRET_KEY", "SIGNALS_SALT", "INTERNAL_TOKEN", "CF_ORIGIN_TOKEN"):
+        assert values[name] == "b" * 64, name  # all take the random value
+    values.pop("BUILD_SECRET")
+    result = load(**values)
+    assert result.returncode == 0, result.stderr
+
+
 def test_staging_without_cloudflare_must_opt_out_explicitly():
     result = load(CF_ORIGIN_TOKEN="", ALLOW_NO_ORIGIN_SHIELD="True")
     assert result.returncode == 0, result.stderr
+
+
+LOG_PROBE = """
+import json, sys, types, django
+from django.conf import settings
+django.setup()
+from django.test import Client, override_settings
+from django.urls import path
+
+def boom(request):
+    raise RuntimeError("kaboom-marker")
+
+urls = types.ModuleType("probe_urls")
+urls.urlpatterns = [path("boom/", boom)]
+sys.modules["probe_urls"] = urls
+with override_settings(ROOT_URLCONF="probe_urls"):
+    response = Client(raise_request_exception=False).post(
+        "/boom/", {"phone": "0551234567-secret-form-value"}, secure=True,
+        HTTP_HOST="esports.example.sa", HTTP_X_ORIGIN_TOKEN=settings.CF_ORIGIN_TOKEN,
+    )
+print(json.dumps({"status": response.status_code, "admins": settings.ADMINS}))
+"""
+
+
+def test_unhandled_exception_logs_an_error_with_traceback_in_production():
+    """Security review 2026-12-15, finding 2: with DEBUG=False, no LOGGING and empty
+    ADMINS a 500 left nothing on stderr, so Cloud Error Reporting never saw it."""
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "DJANGO_SETTINGS_MODULE": "esports.settings.production",
+        **GOOD,
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", LOG_PROBE], cwd=ROOT, env=env, capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stderr
+    out = json.loads(result.stdout.strip().splitlines()[-1])
+    assert out == {"status": 500, "admins": []}  # ADMINS stays empty: no form data by mail
+    assert "ERROR django.request Internal Server Error: /boom/" in result.stderr
+    assert "Traceback (most recent call last)" in result.stderr
+    assert "RuntimeError: kaboom-marker" in result.stderr
+    # request bodies / personal data are not part of the log output
+    assert "secret-form-value" not in result.stderr
+    assert "0551234567" not in result.stderr
+
+
+def test_production_never_mails_error_reports():
+    source = (ROOT / "esports" / "settings" / "production.py").read_text()
+    assert "AdminEmailHandler" not in source and "mail_admins" not in source
+
+
+def test_permissions_policy_is_set_with_the_csp_and_allows_only_the_door_camera(rf):
+    from django.http import HttpResponse
+
+    from core.middleware import PERMISSIONS_POLICY, SecurityHeadersMiddleware
+
+    response = SecurityHeadersMiddleware(lambda request: HttpResponse())(rf.get("/"))
+    assert response["Permissions-Policy"] == PERMISSIONS_POLICY
+    features = dict(item.split("=", 1) for item in PERMISSIONS_POLICY.split(", "))
+    assert features["camera"] == "(self)"  # /staff/checkin/ scanner, own origin only
+    assert features["microphone"] == features["geolocation"] == features["payment"] == "()"
+    assert [k for k, v in features.items() if v != "()"] == ["camera"]  # nothing else allowed
+
+    def preset(request):
+        r = HttpResponse()
+        r["Permissions-Policy"] = "camera=()"
+        return r
+
+    assert SecurityHeadersMiddleware(preset)(rf.get("/"))["Permissions-Policy"] == "camera=()"
+
+
+def test_scanner_page_uses_the_camera_and_nothing_else_the_policy_blocks():
+    """If the scanner ever needs another feature, the policy has to change with it."""
+    source = (ROOT / "frontend" / "src" / "scanner.js").read_text()
+    assert "getUserMedia" in source
+    for other in ("geolocation", "getDisplayMedia", "navigator.bluetooth", "navigator.usb"):
+        assert other not in source
+
+
+def test_login_redirect_goes_to_the_staff_home(settings):
+    from django.urls import resolve
+
+    assert settings.LOGIN_REDIRECT_URL == "/staff/"
+    assert resolve(settings.LOGIN_REDIRECT_URL).url_name == "index"  # the admin index
+
+
+def test_deploy_credentials_file_stays_out_of_the_image_and_the_repo():
+    for name in (".dockerignore", ".gitignore"):
+        lines = (ROOT / name).read_text().splitlines()
+        assert any(line.endswith("gha-creds-*.json") for line in lines), name
 
 
 def test_csp_header_added_unless_already_present(rf):

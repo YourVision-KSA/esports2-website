@@ -78,8 +78,12 @@ def test_door_cannot_rearm_a_used_qr_code_in_the_admin(client, roles, invitation
     assert invitation.status == Invitation.Status.CHECKED_IN
 
 
-def test_invitation_admin_stays_closed_even_if_a_group_is_misconfigured(client, invitation):
-    """Defence in depth: someone later re-adds view/change_invitation to a staff group."""
+def test_invitation_admin_stays_write_closed_even_if_a_group_is_misconfigured(client, invitation):
+    """Defence in depth: someone later re-adds view/change_invitation to a staff group.
+
+    Supervisor role (2026-12-15) made VIEW a plain permission, so such a user may now list
+    names and organisations — but never contact details, never a write, never an action
+    (the full supervisor matrix is in core/tests/test_supervisor_role.py)."""
     from django.contrib.auth.models import Permission
 
     user = User.objects.create_user("helper", password="x", is_staff=True)
@@ -87,9 +91,17 @@ def test_invitation_admin_stays_closed_even_if_a_group_is_misconfigured(client, 
         Permission.objects.filter(codename__in=["view_invitation", "change_invitation"])
     )
     client.force_login(user)
-    assert client.get("/staff/invitations/invitation/").status_code == 403
-    page = client.get(f"/staff/invitations/invitation/{invitation.pk}/change/")
-    assert page.status_code in (302, 403) and EMAIL not in page.content.decode()
+    url = f"/staff/invitations/invitation/{invitation.pk}/change/"
+    page = client.get(url)
+    assert page.status_code == 200
+    assert EMAIL not in page.content.decode() and PHONE not in page.content.decode()
+    client.post(url, {"guest_name": "x", "kind": "vip", "status": "sent"})
+    client.post(
+        "/staff/invitations/invitation/",
+        {"action": "revoke", "_selected_action": [str(invitation.pk)], "index": "0"},
+    )
+    invitation.refresh_from_db()
+    assert invitation.status == Invitation.Status.CHECKED_IN and invitation.guest_name != "x"
 
 
 def test_door_checkin_flow_still_works_and_shows_no_contact_details(client, roles):

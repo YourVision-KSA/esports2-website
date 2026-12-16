@@ -132,6 +132,9 @@ EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@localhost")
 
 LOGIN_URL = "/staff/login/"
+# Where a login without a ?next= lands: the staff home (the Django admin index). Django's
+# default is /accounts/profile/, which does not exist here and would be a 404 (review 2026-12-15).
+LOGIN_REDIRECT_URL = "/staff/"
 
 # ---------------------------------------------------------------------------
 # Project settings (documented in docs/voting.md and docs/data-model.md)
@@ -145,6 +148,12 @@ SIGNALS_SALT = env("SIGNALS_SALT", default="dev-only-salt")
 CHOICES_PER_BALLOT = env.int("CHOICES_PER_BALLOT", default=1)
 VOTE_IP_HOURLY_LIMIT = env.int("VOTE_IP_HOURLY_LIMIT", default=5)
 VOTE_UA_IP_10MIN_LIMIT = env.int("VOTE_UA_IP_10MIN_LIMIT", default=3)
+# Ballots that did NOT pass Turnstile are HELD and left out of the two burst counts above,
+# so they need a ceiling of their own: per client network per hour, above it the visitor
+# sees the usual success page but nothing is stored (voting/services.py). Counted in the
+# database like the limits above. Sized for a campus NAT during a short Turnstile outage
+# (when every ballot is unsolved) while still stopping a loop that never solves a challenge.
+VOTE_UNSOLVED_PER_NETWORK_HOUR = env.int("VOTE_UNSOLVED_PER_NETWORK_HOUR", default=30)
 VOTER_COOKIE_NAME = "vt"
 
 # Registration abuse limits (audit 2026-11-13, finding 1; registration/abuse.py).

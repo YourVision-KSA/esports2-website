@@ -29,3 +29,6 @@ Thumbs.db
 
 # Agent worktrees (Claude Code)
 .claude/worktrees/
+
+# Deploy credentials written into the checkout by google-github-actions/auth
+gha-creds-*.json

@@ -40,7 +40,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 // Brand colours (docs/frontend.md rev 4) — keep in sync with static/css/base.css :root.
-const CYAN = 0x3cd6e0;
+// CYAN = --accent, the logo cyan softened at the owner's request (2026-12-15).
+const CYAN = 0x70c8ce;
 const MAGENTA = 0xd15eb9;
 const NAVY = 0x050a14;
 const GOLD = 0xe9c15c;
@@ -64,7 +65,7 @@ const VARIANTS = {
     ],
     lights: [
       { kind: "key", colour: 0xffffff, intensity: 1.6, pos: [2.5, 4, 3] },
-      { kind: "point", colour: CYAN, intensity: 18, pos: [-2.8, 1.2, -1.5] },
+      { kind: "point", colour: CYAN, intensity: 12, pos: [-2.8, 1.2, -1.5] },
       { kind: "point", colour: MAGENTA, intensity: 14, pos: [2.8, 0.6, -1.2] },
     ],
     sway: { amp: 0.42, period: 7000 }, // idle: slow sway, face stays visible
@@ -85,7 +86,7 @@ const VARIANTS = {
     lights: [
       { kind: "key", colour: 0xfff2d0, intensity: 1.7, pos: [2.5, 4, 3] }, // warm key for gold
       { kind: "point", colour: GOLD, intensity: 16, pos: [0, 2.6, 2.6] },
-      { kind: "point", colour: CYAN, intensity: 7, pos: [-2.8, 1.2, -1.5] },
+      { kind: "point", colour: CYAN, intensity: 5, pos: [-2.8, 1.2, -1.5] },
       { kind: "point", colour: MAGENTA, intensity: 6, pos: [2.8, 0.6, -1.2] },
     ],
     sway: null,

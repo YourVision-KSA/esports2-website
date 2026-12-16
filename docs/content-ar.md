@@ -292,6 +292,7 @@ Text is exactly what the site shows today; nothing was changed.
 | STAFF-LOGOUT | تسجيل الخروج | DRAFT — needs owner review (staff bar) |
 | STAFF-LOGIN-INVALID | (English) Please enter the correct username, password, and authentication code for a staff account. All fields may be case-sensitive. | DRAFT — needs owner review. Staff login failure message (core/staff_login.py); the staff admin is English (USE_I18N=False), hence no Arabic · wording edited 2026-12-07 |
 | STAFF-LOGIN-THROTTLED | (English) Too many failed sign-in attempts. Please wait a few minutes and try again. | DRAFT — needs owner review. Staff login throttle message (core/staff_login.py) |
+| STAFF-LOGIN-CODE | (English) Authentication code (6 digits from your authenticator app): | DRAFT — needs owner review. Label of the code field on the staff login page (core/staff_login.py, templates/core/staff_login.html) |
 | STAFF-MATCH | مباراة {n} | DRAFT — needs owner review (results: match label inside a round) |
 | STAFF-PICK-WINNER | اختر الفائز | DRAFT — needs owner review (results) |
 | STAFF-SCORE | النتيجة (اختياري) | DRAFT — needs owner review (results: score field label) |

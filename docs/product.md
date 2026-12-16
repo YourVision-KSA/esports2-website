@@ -43,6 +43,14 @@ Last updated: 2026-10-20. Open decisions are tracked as DEC-xx in `docs/plan.md`
 | Admin | staff login + 2FA | Everything: config, exports, invalidations, invitations |
 | Referee | staff login + 2FA | Enter and correct match results |
 | Door staff | staff login + 2FA | Scan VIP QR codes, check guests in |
+| Supervisor | staff login + 2FA | Watch only (added 2026-12-15): see who registered, the vote, the bracket, the invitations and the audit log in the Django admin. Changes nothing. Sees **no contact details**: no phone, email, manage/badge/invitation token or link |
+
+The **supervisor** is the owner-safe way to let a colleague watch the event without being an
+admin. The group holds only `view_*` permissions (`manage.py setup_roles`); the admin classes
+hide contact details and credentials from every non-superuser and remove every action and
+export, so the rule does not depend on which permissions the group is later given. A
+supervisor never has `/staff/results/`, `/staff/checkin/`, `/staff/print/players/` or
+`/staff/print/vips/`. Contact details stay admin-only (CLAUDE.md rule 7).
 
 **No player or voter accounts.** Players are identified by a secret link; voters by a signed
 browser token.
