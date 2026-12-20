@@ -319,9 +319,10 @@ no vote buttons, whatever the SiteConfig dates say.
 (each change is audit-logged). The phone and email on a ballot are typed, not verified, so
 the one-vote rule works like this: only a **solved**, **not invalidated** ballot holds a
 phone or email, and an unsolved ballot never does. Invalidating a ballot frees its identity.
-"Count" and "Hold" **skip** a ballot whose phone or email another ballot already holds (a
-yellow warning names how many and their ids; nothing changes for them). "Count" also refuses a
-held unsolved ballot whose phone or email is already on a **counted** ballot. A solved ballot
+"Count" or "Hold" on a **solved** ballot that comes back from invalidated **skips** it when
+another live solved ballot already holds its phone or email (a yellow warning names how many
+and their ids; nothing changes for them). "Count" also refuses any ballot whose phone or email
+is already on a **counted** ballot. Holding an unsolved ballot never skips. A solved ballot
 that arrives after staff counted an unsolved one with its phone or email is stored held with
 reason `identity_counted`: decide which of the two stays (invalidate the other). The filter
 `has_team` / `team_size` is for superusers; `vote_report` shows the held ballots by reason and

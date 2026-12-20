@@ -48,8 +48,9 @@ because the page only renders radio buttons.
 | ip_hash, ua_hash | HMAC-SHA256 with `SIGNALS_SALT`; raw values never stored. ip_hash is of the client network (IPv4 address / IPv6 /64) |
 | asn | bigint (32-bit ASNs), nullable; from the Cloudflare `X-Client-ASN` header, only via the origin shield |
 | signals | JSON: coarse heuristics (header anomalies, timing). No raw PII |
-| held_reason / invalidated_reason | short code; set when status ≠ counted |
-| invalidated_by | FK → staff user, nullable; invalidation is audit-logged |
+| held_reason | short code: why the ballot was (last) held; set by classification or `staff_review` when staff hold it; kept as history after it is counted |
+| invalidated_reason | short code; set only while the ballot is invalidated (cleared when staff move it back) |
+| invalidated_by | FK → staff user, nullable; set only while invalidated; every move is audit-logged |
 
 **BallotChoice**: ballot FK, game FK, `unique(ballot, game)`. App validates count ==
 CHOICES_PER_BALLOT and games are `candidate`.
