@@ -115,7 +115,13 @@ class BallotAdmin(SupervisorSafeMixin, admin.ModelAdmin):
         Staff moves keep the record straight: moving INTO held sets held_reason to
         "staff_review" (a ballot that was already held keeps its original reason);
         moving OUT of invalidated clears invalidated_reason and invalidated_by. The audit
-        rows keep the history."""
+        rows keep the history.
+
+        Each row's atomic() must be the OUTERMOST transaction, so its identity locks are
+        released at its own commit. Django runs admin actions outside any transaction and
+        ATOMIC_REQUESTS is off; switching that on would hold every row's locks until the
+        end of the action, taken in pk order rather than key order (two admins could
+        deadlock, and voters on those identities would wait for the whole action)."""
         skipped = []
         for picked in queryset.order_by("pk"):
             try:
@@ -161,7 +167,8 @@ class BallotAdmin(SupervisorSafeMixin, admin.ModelAdmin):
             self.message_user(
                 request,
                 f"{len(skipped)} ballot(s) skipped, nothing changed for them: another ballot "
-                f"already holds the same phone or email. Ballot ids: "
+                f"already holds the same phone or email, or the ballot changed meanwhile. "
+                f"Ballot ids: "
                 f"{', '.join(str(pk) for pk in skipped)}.",
                 messages.WARNING,
             )
