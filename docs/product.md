@@ -109,15 +109,29 @@ assumption).
 
 - Collected: player full name, Saudi phone, per-game player ID(s), optional email; VIP name +
   contact; attendance registrants (visitor/booth, 2026-12-09): name, Saudi phone, email,
-  org/booth name; **voters (2026-12-16, pending DEC-03): name, phone and email, plus the team
-  answer** (has a team yes/no, size 2–5); voter signal hashes (HMAC of IP/UA — never raw).
-  **No national/iqama ID** (A6).
-- Vote data: the voter name, phone and email are personal data. They are kept until
-  `purge_pii` at the retention deadline, or until `erase_person` for one person; admins see
-  them, the supervisor does not. Whether to blank them earlier (suggested: 14 days after the
-  vote closes, with the signals) is an open owner decision (review 2026-12-16, A4). The team
-  answer is planning data and stays. The privacy notice still says the vote collects no
-  personal data and is being rewritten (A2).
+  org/booth name; voter signal hashes (HMAC of IP/UA — never raw). **No national/iqama ID** (A6).
+- Voters (identified ballot, 2026-12-16, pending DEC-03): full name, Saudi phone, email, the
+  required consent tick, «هل لديك فريق؟» and, on yes, the team size (2–5). All stored on the
+  `Ballot` row together with the chosen game (`BallotChoice`), so the choice is linked to the
+  person until the identity is wiped. Also on the row: token/IP/UA hashes, the ASN, a
+  `signals` JSON (held reason only), status, Turnstile result, `created_at`. No separate
+  consent timestamp (unlike `Player.consent_at` / `Invitation.consent_at`).
+  - Purpose: at most one counted vote per phone and per email (partial unique constraints on
+    live, solved ballots, plus the identity lock — docs/voting.md). Neither is verified (no
+    OTP, no email link) and nothing is sent to the voter; the vote stays advisory. The team
+    answer feeds the organisers' planning. The consent tick uses its own label, VOTE-CONSENT
+    (one stated purpose), not REG-CONSENT.
+  - Who sees it: name, phone, email and the team answer are superuser-only in the admin;
+    the supervisor sees status, reasons, timestamps and choices (`SupervisorSafeMixin`). No
+    ballot export.
+  - Retention today: `strip_vote_signals` nulls `signals` 14 days after close; `purge_pii`
+    blanks name, phone and email at the end-of-life deadline (the same as players); choices,
+    team answer, status and hashes stay, and the keyed hashes become unlinkable when
+    `SIGNALS_SALT` is deleted. Open: blank the identity 14 days after close instead (A4,
+    owner decision).
+  - Erasure of one voter: `erase_person --phone` / `--email` blanks the three identity fields
+    on the person's ballots and keeps the tally (docs/operations.md). Privacy notice rows
+    S2-P3, S3-P4, S6-P3, S7-P2, S7-P4, S8-P4 and VOTE-CONSENT describe all of this (DRAFT).
 - Exact registration fields: DEC-08. Under-18 policy and guardian consent: DEC-09.
 - Controller (Your Vision vs. university): UNKNOWN — being confirmed. Privacy notice +
   retention period (suggest 30–90 days post-event) must be live before registration opens.

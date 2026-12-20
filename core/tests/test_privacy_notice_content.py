@@ -79,3 +79,59 @@ def test_the_notice_now_covers_the_attendance_form():
         assert fact in text
     s2 = " ".join(CONTENT["PRIVACY_SECTIONS"][1][1])
     assert "عارضًا" in s2 and "زائرًا" in s2
+
+
+# Task A2 (review 2026-12-16, done 2026-12-20): the notice made true for the identified
+# vote. Two rows edited in place (same key, same position), four appended at the end of
+# their section, plus VOTE-CONSENT for the vote form's checkbox.
+VOTE_EDITED_KEYS = ["PRIVACY-S2-P3", "PRIVACY-S7-P2"]
+VOTE_NEW_KEYS = ["PRIVACY-S3-P4", "PRIVACY-S6-P3", "PRIVACY-S7-P4", "PRIVACY-S8-P4"]
+
+
+@pytest.mark.parametrize("key", VOTE_EDITED_KEYS + VOTE_NEW_KEYS)
+def test_vote_rows_are_shipped_and_marked_draft(key):
+    assert key in shipped()
+    assert rows_status(key).startswith("DRAFT — needs owner review")
+
+
+def test_vote_rows_add_no_placeholder():
+    open_now = {label for label, _ in privacy.unfilled_placeholders()}
+    assert not open_now & set(VOTE_EDITED_KEYS + VOTE_NEW_KEYS)
+
+
+def test_vote_rows_were_appended_so_no_existing_key_moved():
+    sections = CONTENT["PRIVACY_SECTIONS"]
+    # exact section lengths: S2 7, S3 4, S6 3, S7 4, S8 4 paragraphs
+    assert [len(p) for _, p in sections] == [1, 7, 4, 2, 3, 3, 4, 4, 1, 1]
+    # the rows other tests and the gate name are still where the doc says they are
+    assert sections[1][1][5].startswith("عند تسجيل الحضور زائرًا أو عارضًا")  # S2-P6
+    assert sections[2][1][2].startswith("عند تسجيل الحضور")  # S3-P3
+    assert "[" in sections[6][1][0]  # S7-P1, the retention placeholder
+    assert sections[6][1][2].startswith("نحذف بيانات الزوار والعارضين")  # S7-P3
+    assert sections[7][1][2].startswith("عند تنفيذ طلب الحذف")  # S8-P3
+
+
+def test_s2_p3_no_longer_says_the_vote_collects_no_personal_data():
+    s2_p3 = shipped()["PRIVACY-S2-P3"]
+    assert "لا نطلب منك أي بيانات شخصية" not in s2_p3
+    for field in ("الاسم الكامل", "رقم الجوال", "البريد الإلكتروني", "فريق"):
+        assert field in s2_p3
+
+
+def test_vote_consent_row_matches_the_code_and_is_draft():
+    text, status = doc_rows()["VOTE-CONSENT"]
+    assert text == CONTENT["VOTE_CONSENT"]
+    assert status.startswith("DRAFT — needs owner review")
+    assert CONTENT["PRIVACY_TITLE"] in text  # the words the form turns into the link
+
+
+def test_vote_form_uses_vote_consent_linked_to_the_notice():
+    from voting.forms import VoterForm
+
+    label = str(VoterForm().fields["consent"].label)
+    assert 'href="/privacy/"' in label and 'target="_blank"' in label
+    plain = label.replace('<a href="/privacy/" target="_blank" rel="noopener">', "").replace(
+        "</a>", ""
+    )
+    assert plain == CONTENT["VOTE_CONSENT"]
+    assert plain != CONTENT["REG_CONSENT"]
