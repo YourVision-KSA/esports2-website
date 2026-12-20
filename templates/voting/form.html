@@ -38,8 +38,8 @@
 
     {# Team question (every ballot): main.js shows the size row only after «نعم»; without JavaScript it stays visible and «لا» simply discards it (voting/forms.py clean). #}
     <div class="panel team-panel">
-      {# fieldset+legend, not label_tag: RadioSelect's label_tag renders a dead label (attend form, team audit 2026-12-09). #}
-      <fieldset class="field field-kind"><legend>{{ form.has_team.label }}{{ form.label_suffix }}</legend>{{ form.has_team }}{{ form.has_team.errors }}</fieldset>
+      {# fieldset+legend, not label_tag: RadioSelect's label_tag renders a dead label (attend form, team audit 2026-12-09). No label_suffix here: the question already ends with «؟», so the suffix made «؟:». #}
+      <fieldset class="field field-kind"><legend>{{ form.has_team.label }}</legend>{{ form.has_team }}{{ form.has_team.errors }}</fieldset>
       <div class="field" data-team-size>{{ form.team_size.label_tag }} {{ form.team_size }}{{ form.team_size.errors }}</div>
     </div>
 
