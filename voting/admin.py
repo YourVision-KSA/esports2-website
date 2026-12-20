@@ -1,12 +1,14 @@
 """Ballot review admin: bulk hold/count/invalidate, each action audit-logged
 (docs/voting.md burst-detection workflow)."""
 
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.db import IntegrityError, transaction
 
 from core import audit
 from core.admin import SupervisorSafeMixin
 
 from .models import Ballot, BallotChoice
+from .services import has_counted_twin
 
 
 class ChoiceInline(admin.TabularInline):
@@ -78,18 +80,54 @@ class BallotAdmin(SupervisorSafeMixin, admin.ModelAdmin):
         return False  # invalidate instead (audited); deletion would change the tally silently
 
     def _bulk(self, request, queryset, status, action, reason=""):
-        for ballot in queryset:
-            audit.record(
-                request.user,
-                action,
-                ballot,
-                before={"status": ballot.status},
-                after={"status": status, "reason": reason},
-            )
+        """Move each selected ballot to `status`, one transaction per row: the update and
+        its audit row commit together or not at all.
+
+        A row that would break the one-vote-per-person rule is skipped, not forced: no
+        change and no audit row for it, and ONE warning at the end names how many and
+        their ids (never a phone or email). Two cases:
+          * the database refuses it (IntegrityError): re-counting or re-holding a solved
+            ballot whose identity another live solved ballot now holds;
+          * counting a ballot while another COUNTED ballot has the same phone or email
+            (has_counted_twin): the constraints do not cover unsolved ballots.
+        Rows are handled one by one, oldest first, so two unsolved twins selected
+        together count only the first. Two admins counting twins in the same second could
+        still both pass the check (no lock, on purpose: staff-only, rare, and the
+        result is one extra counted advisory ballot that "Invalidate" removes)."""
         updates = {"status": status}
         if status == Ballot.Status.INVALIDATED:
             updates.update(invalidated_reason=reason or "staff_bulk", invalidated_by=request.user)
-        queryset.update(**updates)
+        skipped = []
+        for ballot in queryset.order_by("pk"):
+            if (
+                status == Ballot.Status.COUNTED
+                and ballot.status != Ballot.Status.COUNTED
+                and has_counted_twin(
+                    phone=ballot.voter_phone, email=ballot.voter_email, exclude_pk=ballot.pk
+                )
+            ):
+                skipped.append(ballot.pk)
+                continue
+            try:
+                with transaction.atomic():
+                    Ballot.objects.filter(pk=ballot.pk).update(**updates)
+                    audit.record(
+                        request.user,
+                        action,
+                        ballot,
+                        before={"status": ballot.status},
+                        after={"status": status, "reason": reason},
+                    )
+            except IntegrityError:
+                skipped.append(ballot.pk)
+        if skipped:
+            self.message_user(
+                request,
+                f"{len(skipped)} ballot(s) skipped, nothing changed for them: another live "
+                f"ballot already has the same phone or email. Ballot ids: "
+                f"{', '.join(str(pk) for pk in skipped)}.",
+                messages.WARNING,
+            )
 
     @admin.action(description="Mark selected ballots COUNTED (audit-logged)")
     def mark_counted(self, request, queryset):

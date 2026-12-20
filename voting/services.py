@@ -9,6 +9,8 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Value
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from core.models import Game
@@ -55,6 +57,36 @@ def unsolved_ceiling_reached(ip_hash: str, now=None) -> bool:
         ip_hash=ip_hash, turnstile_passed=False, created_at__gte=now - timedelta(hours=1)
     )
     return unsolved.count() >= settings.VOTE_UNSOLVED_PER_NETWORK_HOUR
+
+
+def has_counted_twin(*, phone: str, email: str, exclude_pk: int | None = None) -> bool:
+    """True when ANOTHER ballot with status counted has this phone or this email.
+
+    The unique constraints (voting/models.py) cover only solved, live ballots, so they
+    cannot stop two COUNTED ballots on one identity when one of them is unsolved (staff
+    counted a held unsolved ballot, or a real voter arrives after that). Two callers
+    close that gap: BallotAdmin counts a ballot only when this is False, and cast_ballot
+    stores a new solved ballot HELD instead of counted when this is True.
+
+    Compares exactly as the constraints do: phone as stored, email through Lower() in
+    the database (Python's .lower() and __iexact, which uses UPPER, disagree with Lower
+    on some characters). A blank phone or email never matches.
+
+    A counted SOLVED twin makes cast_ballot's insert fail on the constraint, so the voter
+    still gets AlreadyVoted; the HELD status only ever lands on a ballot whose counted
+    twin is unsolved."""
+    others = Ballot.objects.filter(status=Ballot.Status.COUNTED)
+    if exclude_pk is not None:
+        others = others.exclude(pk=exclude_pk)
+    if phone and others.filter(voter_phone=phone).exists():
+        return True
+    if email:
+        return (
+            others.annotate(email_lower=Lower("voter_email"))
+            .filter(email_lower=Lower(Value(email)))
+            .exists()
+        )
+    return False
 
 
 def classify(
@@ -144,6 +176,14 @@ def cast_ballot(
             status, held_reason = classify(
                 turnstile_ok=turnstile_ok, asn=asn, ip_hash=ip_h, ua_hash=ua_h
             )
+            if status == Ballot.Status.COUNTED and has_counted_twin(
+                phone=voter_phone, email=voter_email
+            ):
+                # Staff counted an unsolved ballot with this phone or email (the unique
+                # constraints ignore unsolved ballots), so counting this one would put
+                # two counted ballots on one person. Hold it for staff; the voter still
+                # sees the normal success page.
+                status, held_reason = Ballot.Status.HELD, "identity_counted"
             ballot = Ballot.objects.create(
                 token_hash=token_hash(voter_token),
                 voter_name=voter_name,

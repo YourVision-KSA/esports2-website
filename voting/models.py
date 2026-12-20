@@ -49,21 +49,30 @@ class Ballot(models.Model):
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            # One vote per person: a second ballot with the same email or the same phone
-            # is refused at the database, so a race cannot slip a duplicate through
-            # (same pattern as the one-per-token unique above). Blanks are exempt:
-            # pre-change ballots and purged rows must not collide with each other.
+            # One vote per person: a second LIVE, SOLVED ballot with the same email or the
+            # same phone is refused at the database, so a race cannot slip a duplicate
+            # through (same pattern as the one-per-token unique above).
+            # Only ballots that passed Turnstile and are not invalidated take the slot
+            # (security review 2026-12-16): the identity is typed, not verified, so anyone
+            # can submit someone else's phone and email. If an unsolved (HELD) ballot or an
+            # invalidated one kept the slot, a squatter would lock the real person out for
+            # good and invalidating the squatter would not free it. A solved ballot HELD for
+            # another reason (datacenter, burst) is still live and still blocks.
+            # Unsolved ballots are not covered here: BallotAdmin.mark_counted refuses to
+            # count one next to a counted ballot with the same identity.
+            # Blanks are exempt: pre-change ballots and purged rows must not collide with
+            # each other.
             # Lower(): the email's local part is stored as typed but compared without
             # case; the domain is already IDNA/lower-cased by the form.
             models.UniqueConstraint(
                 Lower("voter_email"),
                 name="uniq_ballot_voter_email",
-                condition=~Q(voter_email=""),
+                condition=~Q(voter_email="") & Q(turnstile_passed=True) & ~Q(status="invalidated"),
             ),
             models.UniqueConstraint(
                 "voter_phone",
                 name="uniq_ballot_voter_phone",
-                condition=~Q(voter_phone=""),
+                condition=~Q(voter_phone="") & Q(turnstile_passed=True) & ~Q(status="invalidated"),
             ),
         ]
 
