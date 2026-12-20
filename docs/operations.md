@@ -311,7 +311,24 @@ confirm SiteConfig datetimes (Riyadh); rehearse the user path on a real phone ov
 confirm backup ran in the last 24 h. **After:** min-instances back to 0 (except during the
 event span).
 
-**Vote launch day:** the checklist in docs/voting.md.
+**Vote launch day:** the checklist in docs/voting.md. `/vote/` also waits for a complete
+privacy notice (`check_privacy`): until then it shows the closed page and the home page has
+no vote buttons, whatever the SiteConfig dates say.
+
+**Vote review (runbook):** staff move held ballots in Admin → Ballots with the bulk actions
+(each change is audit-logged). The phone and email on a ballot are typed, not verified, so
+the one-vote rule works like this: only a **solved**, **not invalidated** ballot holds a
+phone or email, and an unsolved ballot never does. Invalidating a ballot frees its identity.
+"Count" or "Hold" on a **solved** ballot that comes back from invalidated **skips** it when
+another live solved ballot already holds its phone or email (a yellow warning names how many
+and their ids; nothing changes for them). "Count" also refuses any ballot whose phone or email
+is already on a **counted** ballot. Holding an unsolved ballot never skips. A solved ballot
+that arrives after staff counted an unsolved one with its phone or email is stored held with
+reason `identity_counted`: decide which of the two stays (invalidate the other). The filter
+`has_team` / `team_size` is for superusers; `vote_report` shows the held ballots by reason and
+the team question over counted ballots. Two staff counting the same person's two ballots in
+the same second cannot both succeed: the identity lock (docs/voting.md) makes the second one
+see the first.
 
 **Registration launch day:** seat race tests green on the deployed revision (run once against
 staging); waitlist cap set; **`python manage.py check_privacy` prints "complete"** — while
@@ -423,19 +440,133 @@ itself when the window passes. To unlock someone at once (after verifying them):
 Someone hammering a staff username can keep that account locked: if it happens, switch on
 the Cloudflare `/staff/` rule (Cloudflare checklist step 3) and unlock as above.
 
+## Erasing one person (a request under notice S8)
+
+The notice promises deletion on request. Admin delete is refused for everyone and, after
+the draw, a player cannot be deleted at all (the bracket points at them), so the one way
+is `erase_person` (core/management/commands/erase_person.py; the rules it shares with
+`purge_pii` are in core/erasure.py).
+
+**Who:** a superuser (admin), never door or referee staff. One person answers the request
+mailbox listed in the notice; the same person runs the command.
+
+**1. Verify identity first.** The request arrives from an unverified sender, and erasing
+the wrong person's seat is irreversible. Any ONE of these is enough:
+- the request comes from the email address stored on the registration or badge (admin →
+  Players / Invitations; players gave an address only if they wanted the link emailed);
+- the sender shows their own manage link (players) or badge link (visitors, exhibitors) —
+  never ask them to paste it into a chat; a screenshot of the page is enough;
+- reply to the STORED address (not the one that wrote) asking them to confirm, and wait.
+Otherwise reply asking for proof (Arabic text: content-ar.md → ERASE-REPLY-VERIFY) and do
+nothing. Someone who says they are under 18, or a parent writing for a child, goes to the
+owner first (DEC-09 is open).
+
+**2. Find the ids.** Admin → Players (search by phone) or Invitations. Write down the
+Player id and/or Invitation id. A phone number typed as 05…, +9665… or Arabic digits all
+work for `--phone`. A person who only voted has no Player or Invitation: use their phone
+(`--phone`) or the email they typed on the vote form (`--email`, any letter case; the
+domain may be typed in capitals or full-width, the command applies the same rule as the
+form). `--email` finds ballots only; it does not look up players or invitations by email.
+**Two limits to know before you run it:**
+- `--phone`, `--player-id` and `--invitation-id` find ballots by the person's **phone** only.
+  If the person also gave an email (on the vote form, or on the registration or badge), run
+  `--email <address>` as well, or the ballot cast with that email and another phone stays.
+- `--phone` blanks the **whole** ballot, including an email that may belong to someone else
+  (a ballot is typed, not verified: it can carry the requester's phone and another person's
+  email). That email's slot is then free too, so the other person could vote again. Look at
+  the report's ballot count first; if it is not what you expect, stop and ask the owner.
+
+**3. Report, then do it.** Run as a Cloud Run job (same image, same way as `purge_pii`):
+
+```
+python manage.py erase_person --phone 0551234567          # report only
+python manage.py erase_person --phone 0551234567 --yes    # erase
+python manage.py erase_person --player-id 12 --yes        # or by id
+python manage.py erase_person --invitation-id 7 --yes
+python manage.py erase_person --email name@example.com --yes   # the vote only
+```
+
+Give exactly one of `--phone`, `--email`, `--player-id`, `--invitation-id`.
+
+The report prints ids and counts only (job output is kept in Cloud Logging, so it never
+shows a name, phone or address). Read it before adding `--yes`: it says how many seats are
+released, how many outbox rows go, how many ballots (and their ids) are erased, and whether
+the person is in a drawn bracket.
+
+What it does, in any phase: anonymises the Player (name, phone, email, manage link and
+badge token — the old links and QR stop working); replaces their gamer tag with
+`player-<id>` so a bracket keeps both sides of a played match; before the draw, releases
+the seat and moves the waitlist up; scrubs and revokes every invitation with the same
+phone (a checked-in one keeps its status, so attendance counts stay) and frees the phone
+for anyone; deletes outbox rows and registration attempts for them; blanks typed reasons in
+their audit rows and their admin history; writes one `person.erase` audit row (ids and
+counts only, ballot ids included). **The vote:** every ballot with that phone (also the
+phone of the player or invitation you selected by id) or, with `--email`, that email gets
+its name, phone and email blanked. Status, chosen game, team answer and the hashes stay, so
+the tally does not change. A person known only from a ballot is erased too. Afterwards the
+phone and email are free again: the same person could vote a second time while the vote is
+open. Brackets and print sheets are cached for 30 seconds, so the old tag can
+show that long.
+
+If the report says the person is **in a drawn bracket**, the slot stays: ask a referee to
+record a forfeit in the next round in the normal way. If they are the only link between two
+players, that is the referee's call, not the command's.
+
+**4. Reply** (Arabic text: content-ar.md → ERASE-REPLY-DONE). Say what was removed and
+that older database backups age out on their own schedule.
+
+**Backups.** Automated backups and point-in-time recovery (GCP checklist) still hold the
+person until they expire or the instance is deleted. Keep the erased ids (not names) in the
+request mailbox thread. **After any restore from a backup, run `erase_person --player-id` /
+`--invitation-id` again for every id erased before the backup's date**; the audit rows of
+the restored database may not list them.
+
+**Not covered by the command:** the organiser's sent-mail folder and exported CSVs (see
+End of life), Cloud Run/Cloudflare request logs, and the vote's hashes (token, network,
+browser: they cannot be tied to a person — docs/voting.md → Privacy).
+
 ## End of life (after the event)
 
 1. Phase → archive: freeze results/winners/sponsors page; disable all forms.
 2. Exports for organizer + Federation (audit-logged).
-3. At the published retention deadline: run the PII purge command
+3. **Name an owner and a date before the event, and write them here:** purge owner
+   `__________`, purge date `__________` (the retention deadline, DEC-08). The purge,
+   the salt deletion and every item in step 4 belong to that one person; nothing in this
+   list happens by itself.
+   At the published retention deadline: run the PII purge command
    `python manage.py purge_pii --yes` (data-model.md → Retention; it refuses unless the
    site is archived — step 1); delete `SIGNALS_SALT`. The purge also anonymises the Django
    admin history (`django_admin_log`) of players, registrations, invitations and outbox
    mail — who did what and when is kept, the object's name (e.g. a VIP's) is replaced by
-   "purged" (YV-37) — and deletes the staff-login failure hashes.
-4. Final DB dump to the organizer's encrypted storage (per retention policy), then delete:
+   "purged" (YV-37) — and deletes the staff-login failure hashes. It also blanks the
+   free text staff typed into audit rows (removal and phone-release reasons; the row, its
+   action and its object id stay) and gives every player a new badge token. Outbox rows are
+   deleted outright, failed ones included. Ballot status, HMAC hashes and ASN stay;
+   deleting `SIGNALS_SALT` is what makes the hashes unlinkable (data-model.md → Retention).
+4. Outside the database (the purge cannot reach these — tick each one off):
+   - **Cloud Run and Cloudflare request logs.** They record every URL: manage links
+     (`/r/<token>/`), badge and invite links (`/invite/<token>/`), staff searches
+     (`/staff/checkin/?q=<a name>`) and client IPs. Read the retention of the Cloud Logging
+     buckets (Logs Storage → the `_Default` bucket; the console shows the days) and of
+     anything Cloudflare keeps for the zone (Logpush destinations, security events), and
+     check both against the published retention. Shorten the bucket's retention, then
+     delete the buckets, sinks and Logpush jobs at teardown. Record the retention you
+     found here: `__________` (not verified by the code or by this document).
+   - **Exported CSVs** (admin `export.csv`, audit-logged — the log says when, not where
+     they went) and the printed player/VIP lists (shredded after the event): list who
+     downloaded them, ask them to delete the files from laptops, downloads and cloud
+     drives.
+   - **The final database dump** (next step): where it is, who holds the key, and the date
+     it is destroyed. A dump taken before the purge still holds everything; take it after
+     the purge unless the organiser needs the personal data and the notice allows it.
+   - **The organiser's sent-mail folder and inbox.** Outbox mail leaves through the
+     organiser's mail domain: check whether that mailbox keeps a copy of what it sends
+     (many SMTP accounts do, in the Sent folder). If it does, that folder holds every
+     manage-link and badge email with name and link, and bounces land in the inbox. Empty
+     both, and the trash, and delete data-request threads once handled.
+5. Final DB dump to the organizer's encrypted storage (per retention policy), then delete:
    Cloud Run services, Cloud SQL instance **and its backups**, Artifact Registry images,
    Scheduler jobs, secrets. Downgrade/close the billing account before trial end if nothing
    remains.
-5. Optional: export the archive page as static HTML and host it free (e.g. the organizer's
+6. Optional: export the archive page as static HTML and host it free (e.g. the organizer's
    site) so the URL survives; then delete the GCP project entirely.

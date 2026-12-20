@@ -1,0 +1,5 @@
+*.log
+*.pid
+*-tokens.json
+admin-password.txt
+__pycache__/

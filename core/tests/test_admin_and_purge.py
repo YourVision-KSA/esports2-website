@@ -58,6 +58,16 @@ def test_pii_purge_command(game):
     draw(game, seed=1)
     Invitation.objects.create(guest_name="ضيف مهم", contact_email="vip@example.com")
     OutboxEmail.objects.create(to_email="x@example.com", subject="s", body_text="b")
+    from voting.models import Ballot
+
+    Ballot.objects.create(
+        token_hash="purge-test",
+        ip_hash="x",
+        ua_hash="y",
+        voter_name="مصوّت",
+        voter_phone="+966512345697",
+        voter_email="ballot-voter@example.com",
+    )
     phones_before = set(Player.objects.values_list("phone", flat=True))
 
     call_command("purge_pii", "--yes")
@@ -69,6 +79,10 @@ def test_pii_purge_command(game):
     assert invitation.guest_name == "purged"
     assert invitation.contact_email == ""
     assert OutboxEmail.objects.count() == 0
+    from voting.models import Ballot
+
+    ballot = Ballot.objects.get(token_hash="purge-test")
+    assert (ballot.voter_name, ballot.voter_phone, ballot.voter_email) == ("", "", "")
 
 
 def test_purge_refuses_without_confirmation(game, capsys):

@@ -140,26 +140,38 @@ def _tick(candidate_games, n):
     return [g.pk for g in candidate_games[:n]]
 
 
-@pytest.mark.parametrize("n", [1, 5])
+# Valid voter details (vote definition 2026-12-16: name, phone, email, consent).
+VOTER = {
+    "full_name": "زائر الاختبار",
+    "phone": "0512345699",
+    "email": "rehearsal-voter@example.com",
+    "consent": "on",
+    "has_team": "no",  # the team question (2026-12-16) is required on every ballot
+}
+
+
+@pytest.mark.parametrize("n", [0, 2])
 def test_wrong_number_of_ticks_names_the_count_and_keeps_the_ticks(
     client, phase_vote, candidate_games, n
 ):
     client.get("/vote/")  # gets the voter cookie
-    response = client.post("/vote/", {"choices": _tick(candidate_games, n)})
+    response = client.post("/vote/", {"choices": _tick(candidate_games, n), **VOTER})
     assert response.status_code == 400
     body = response.content.decode()
-    assert ">3</b>" in body  # VOTE_INSTR, with the number, inside the error box
-    assert "اختر" in body
+    # VOTE_INSTR (which says to pick one game) is repeated inside the error box.
+    assert body.count(CONTENT["VOTE_INSTR"]) == 2  # once in the header, once as the error
     assert CONTENT["ERR_RETRY"] not in body
-    assert body.count(" checked>") == n  # the visitor's ticks survive
+    # The visitor's ticks survive (count game inputs only — consent also renders "checked").
+    assert len(re.findall(r'name="choices"[^>]* checked', body)) == n
 
 
 def test_vote_without_cookie_keeps_the_ticks_too(client, phase_vote, candidate_games):
-    response = client.post("/vote/", {"choices": _tick(candidate_games, 3)})
+    response = client.post("/vote/", {"choices": _tick(candidate_games, 1), **VOTER})
     assert response.status_code == 400
     body = response.content.decode()
     assert CONTENT["ERR_RETRY"] in body
-    assert body.count(" checked>") == 3
+    assert len(re.findall(r'name="choices"[^>]* checked', body)) == 1
+    assert VOTER["full_name"] in body  # the typed details survive too
 
 
 @override_settings(TURNSTILE_ENABLED=False, TURNSTILE_SITE_KEY="1x00000000000000000000AA")

@@ -40,11 +40,11 @@ app**, never by the scheduler alone.
 
 The workload is tiny and read-heavy with busy windows that are **sequential, never
 simultaneous** (vote → permits → registration → event). The hard problems are **correctness**
-(seat race, one vote per token, atomic result advancement) and **staff tooling**, not scale.
+(seat race, one vote per person, atomic result advancement) and **staff tooling**, not scale.
 One framework codebase enforces every rule in one place; Django's admin supplies roughly a
 third of the scope (results entry, waitlist, VIP list, exports) without custom security code —
 decisive for a team new to backend work. Reads are absorbed at the edge; writes are capped by
-design (48 seats; one ballot per token).
+design (48 seats; one ballot per person and per browser).
 
 ## Hosting decision rule (updated 2026-10-20)
 
@@ -67,8 +67,9 @@ deploy through the event; delete after archive + retention period. Backups + PIT
 - **Modules** (apps) share one DB but own their tables: core, voting, registration, bracket,
   invitations. No service extraction — the busy windows never overlap.
 - **Strong consistency (transactions, DB constraints):** seat claim + waitlist order; one
-  active registration per player; one ballot per token; result entry + winner advancement;
-  single-use QR check-in.
+  active registration per player; one ballot per browser token, and one live, solved
+  ballot per phone and per email (partial unique constraints, voting/models.py; docs/voting.md
+  → One vote per person); result entry + winner advancement; single-use QR check-in.
 - **Eventual (seconds–minutes) is fine:** public bracket view, seats-left counter (indicative),
   vote tally (hidden until close anyway), all content.
 - **Failure isolation:** WebGL failure never blocks a task (static poster fallback; forms work
@@ -77,7 +78,8 @@ deploy through the event; delete after archive + retention period. Backups + PIT
   only 48 seats). Site down during the event → paper bracket is the master; results entered
   later.
 - **Auth:** staff only (Django auth + TOTP 2FA via django-otp; roles admin/referee/door/supervisor as
-  groups). Players: secret manage links. Voters: signed tokens. No OAuth/SSO.
+  groups). Players: secret manage links. Voters: a signed browser token plus a typed name, phone and
+  email that are declared, not verified (docs/voting.md). No OAuth/SSO.
   `/staff/login/` checks password and TOTP code in one step with one generic error (a right
   password is never confirmed before the second factor) and has an app-side failure
   throttle per typed username and per client network (core/staff_login.py; security

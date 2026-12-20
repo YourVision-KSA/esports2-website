@@ -75,11 +75,25 @@ Reusable card labels (KEEP): المقاعد · المنصة
 
 New cards (game names come from the DB; display names DRAFT, pending vote + owner wording):
 
+Note (2026-12-20, plain English): the 14 GAME rows below other than GAME-PUBGM match the 14 titles in `core/management/commands/seed_demo.py` `GAMES` (Arabic name exact, English name equal to the seed's `name_en` in capitals). The vote page lists whatever games the database marks as candidates, so a production database can differ from the seed. The suffix "1v1 — 16 players" is wrong for the team titles (Counter-Strike 2, Dota 2, League of Legends, Overwatch 2, Valorant): owner decision 3 in `docs/reviews/2026-12-16/README.md`. The Arabic is left unchanged here.
+
 | Key | Text | Status |
 |---|---|---|
 | GAME-RL | روكيت ليج — ROCKET LEAGUE — 1v1 — 16 لاعبًا | DRAFT |
-| GAME-FIFA | فيفا — EA SPORTS FC — 1v1 — 16 لاعبًا | DRAFT |
-| GAME-COD | كول أوف ديوتي — CALL OF DUTY — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-FIFA | فيفا — EA SPORTS FC 26 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-COD | كول أوف ديوتي — CALL OF DUTY: BLACK OPS 7 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-TEKKEN | تيكن — TEKKEN 8 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-VAL | فالورانت — VALORANT — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-CS2 | كاونتر سترايك 2 — COUNTER-STRIKE 2 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-DOTA | دوتا 2 — DOTA 2 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-LOL | ليج أوف ليجيندز — LEAGUE OF LEGENDS — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-SF6 | ستريت فايتر 6 — STREET FIGHTER 6 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-FN | فورتنايت — FORTNITE — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-PUBGM | ببجي موبايل — PUBG MOBILE — 1v1 — 16 لاعبًا | RETIRED — not on the ballot: `seed_demo.py` dropped it from its game list on 2026-12-16 (`RETIRED_SLUGS`). Kept for reference; delete the row unless the owner brings the game back |
+| GAME-OW2 | أوفرواتش 2 — OVERWATCH 2 — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-SMASH | سوبر سماش برذرز — SUPER SMASH BROS. ULTIMATE — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-GGST | قيلتي قير سترايف — GUILTY GEAR -STRIVE- — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-FF | فيتل فيوري — FATAL FURY: CITY OF THE WOLVES — 1v1 — 16 لاعبًا | DRAFT |
 | SEATS-LEFT | المقاعد المتبقية: {n} | DRAFT |
 | SEATS-FULL | اكتملت المقاعد — يمكنك الانضمام إلى قائمة الانتظار | DRAFT |
 
@@ -164,13 +178,19 @@ Note for owner: «أفضل لاعب في اليوم» may need rewording for a 3
 | Key | Text |
 |---|---|
 | VOTE-TITLE | صوّت لاختيار ألعاب البطولات | DRAFT — needs owner review (wording edited 2026-12-07) |
-| VOTE-INSTR | اختر {n} من القائمة. صوت واحد لكل متصفح. | DRAFT — needs owner review (wording edited 2026-12-07) |
+| VOTE-INSTR | اختر لعبة واحدة من القائمة. صوت واحد لكل شخص. | DRAFT — needs owner review (vote redefined 2026-12-16: one game, one vote per person) |
+| VOTE-FIELD-EMAIL | البريد الإلكتروني | DRAFT — needs owner review (added 2026-12-16; required on the vote form) |
+| VOTE-TEAM-Q | هل لديك فريق؟ | DRAFT — needs owner review (added 2026-12-16; asked on every ballot) |
+| VOTE-TEAM-YES | نعم، لدي فريق | DRAFT — needs owner review (added 2026-12-16) |
+| VOTE-TEAM-NO | لا | DRAFT — needs owner review (added 2026-12-16) |
+| VOTE-TEAM-SIZE | عدد أعضاء الفريق | DRAFT — needs owner review (added 2026-12-16; required when the answer is «نعم»; options 2–5) |
+| VOTE-CONSENT | أوافق على معالجة اسمي ورقم جوالي وبريدي الإلكتروني للتأكد من أن كل شخص يصوّت مرة واحدة، وفق سياسة الخصوصية | DRAFT — needs owner review (A2, 2026-12-20, privacy-compliance content, arabic-editor wording: checkbox on the vote form only, wired in voting/forms.py; REG-CONSENT stays for registration and /attend/. Reason: consent must name its purpose (PDPL Implementing Regulation art. 11(1)(b), one consent per purpose 11(1)(e)); «لأغراض تنظيم الفعالية» did not say why the vote stores identity) |
 | VOTE-SUBMIT | إرسال الصوت |
 | VOTE-DONE | تم تسجيل صوتك، شكرًا لمشاركتك. | DRAFT — needs owner review (wording edited 2026-12-07) |
 | VOTE-HELD-SAME-PAGE | (held ballots see VOTE-DONE — no separate message) |
 | VOTE-DUP | لقد شاركت في التصويت مسبقًا. |
 | VOTE-CLOSED | انتهى التصويت. تابعنا لمعرفة الألعاب المختارة. | DRAFT — needs owner review (wording edited 2026-12-07) |
-| VOTE-RULES | قواعد الاحتساب: صوت واحد لكل متصفح. تُرصد الأصوات المشبوهة آليًا وتُراجع، وقد تُستبعد الأصوات المكررة أو الصادرة عن برامج آلية. نتيجة التصويت استرشادية وتساعد المنظمين في اختيار الألعاب، وقرار المنظمين نهائي. | DRAFT — needs owner review (wording edited 2026-12-07) |
+| VOTE-RULES | قواعد الاحتساب: صوت واحد لكل شخص. تُرصد الأصوات المشبوهة آليًا وتُراجع، وقد تُستبعد الأصوات المكررة أو الصادرة عن برامج آلية. نتيجة التصويت استرشادية وتساعد المنظمين في اختيار الألعاب، وقرار المنظمين نهائي. | DRAFT — needs owner review (wording edited 2026-12-07) |
 | VOTE-RESULTS-TITLE | نتائج التصويت |
 | VOTE-RESULTS-NOTE | الأصوات المحتسبة: {counted} · الأصوات قيد المراجعة أو المستبعدة: {held} | DRAFT — needs owner review (wording edited 2026-12-07) |
 
@@ -341,7 +361,7 @@ Text is exactly what the site shows today; nothing was changed.
 | PRINT-GAMERTAG | اسم اللاعب (Gamer Tag) | DRAFT — needs owner review (print kit column header and registration-form label when the game has no player-ID label; wording from JOIN-TEXT) |
 | PRINT-GUEST-NAME | اسم الضيف | DRAFT — needs owner review (print kit: guest list column) |
 | PRINT-ORG | الجهة | DRAFT — needs owner review (print kit: guest list column; same word as STAFF-SEARCH-HINT) |
-| Seed game names | روكيت ليج · فيفا · كول أوف ديوتي · تيكن · فالورانت | candidate games (data; editable in admin) |
+| Seed game names | روكيت ليج · فيفا · كول أوف ديوتي · تيكن · فالورانت | candidate games (data; editable in admin). OUTDATED: this lists only the first five; `seed_demo.py` now seeds 14 games, the GAME-* rows above (without GAME-PUBGM). Arabic not changed here |
 | GAMES-PENDING-VOTE | تُعتمد قائمة الألعاب بعد انتهاء التصويت العام. | note under the tournaments grid · DRAFT — needs owner review (wording edited 2026-12-07) |
 | COUNTDOWN-LABEL | تنطلق الفعالية بعد | hero countdown (design rev 2) · DRAFT — needs owner review (wording edited 2026-12-07) |
 | COUNTDOWN-TBA | يُعلن التاريخ قريبًا | hero countdown, until DEC-01 |
@@ -359,8 +379,9 @@ All rows DRAFT — needs owner review (and ideally a legal check). Text in [squa
 placeholder that must be filled before registration opens (G2): controller (Your Vision vs.
 university), contact email, hosting confirmation (DEC-05/06), retention period (DEC-08),
 under-18 policy (DEC-09), last-updated date. Facts stated match the implementation:
-voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), signals stripped
-14 days after close, gamer tags only in public brackets, no national ID, no payments.
+voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), one vote per phone
+and per email, unverified, vote identity superuser-only and wiped by purge_pii (A2), gamer
+tags only in public brackets, no national ID, no payments.
 
 | Key | Text | Status |
 |---|---|---|
@@ -372,26 +393,37 @@ voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), signal
 | PRIVACY-S2-TITLE | البيانات التي نجمعها | DRAFT — needs owner review |
 | PRIVACY-S2-P1 | عند التسجيل في البطولات: الاسم الكامل، ورقم الجوال، ومعرّف اللاعب في اللعبة، والبريد الإلكتروني إن أدخلته (اختياري). | DRAFT — needs owner review |
 | PRIVACY-S2-P2 | عند إرسال نموذج التسجيل: نحتفظ ببصمة مشفّرة بمفتاح سرّي لعنوان الشبكة ونوع المتصفح ورقم الجوال، للحدّ من التسجيل الآلي والمتكرر، ونحذفها مع بقية بيانات التسجيل. | DRAFT — needs owner review (added 2026-11-13: the registration form now keeps HMAC hashes of IP, user agent and phone for its rate limit — registration/abuse.py; deleted by purge_pii. Reworded 2026-11-13 after review: no longer says the fingerprint "cannot be reversed" — it is a keyed hash, and whoever holds the key (`SIGNALS_SALT`) could test guesses against it, a phone number especially; that only stops being possible once the key is deleted at end of life. PRIVACY-S2-P3 makes the same claim for the vote and needs the same owner decision.) |
-| PRIVACY-S2-P3 | عند التصويت: لا نطلب منك أي بيانات شخصية. نحتفظ ببصمة مشفّرة بمفتاح سرّي لعنوان الشبكة ونوع المتصفح، للحدّ من التصويت المتكرر، ولا نحفظ عنوان الشبكة نفسه. | DRAFT — needs owner review · wording edited 2026-12-07 |
+| PRIVACY-S2-P3 | عند التصويت: نطلب منك الاسم الكامل، ورقم الجوال، والبريد الإلكتروني، ونسألك هل لديك فريق، فإن كان لديك فريق نسألك عن عدد أعضائه. وكل ذلك إلزامي لإرسال الصوت. ونحفظ هذه البيانات مع اللعبة التي تختارها، فيكون صوتك مرتبطًا بك. وللحدّ من التصويت الآلي والمتكرر نحتفظ أيضًا ببصمة مشفّرة بمفتاح سرّي لعنوان الشبكة ونوع المتصفح، وببصمة لملف تعريف الارتباط الخاص بالتصويت، وبرقم شبكة مقدّم خدمة الإنترنت، ولا نحفظ عنوان الشبكة نفسه. | DRAFT — needs owner review (A2, 2026-12-20, privacy-compliance content, arabic-editor wording: rewritten for the identified vote — was «لا نطلب منك أي بيانات شخصية». Fields from voting/forms.py; the cookie hash is plain SHA-256 (core/security.py token_hash), hence «بصمة» without «بمفتاح سرّي» for it; ASN named as «رقم شبكة مقدّم خدمة الإنترنت») |
 | PRIVACY-S2-P4 | لضيوف الدعوات الخاصة: الاسم والجهة ووسيلة التواصل التي تزوّدنا بها الجهة المنظِّمة. | DRAFT — needs owner review |
 | PRIVACY-S2-P5 | لا نطلب رقم الهوية الوطنية أو الإقامة، ولا نجمع أي بيانات دفع. | DRAFT — needs owner review |
+| PRIVACY-S2-P6 | عند تسجيل الحضور زائرًا أو عارضًا: الاسم الكامل، ورقم الجوال، والبريد الإلكتروني، واسم الجهة أو البوث (إلزامي للعارض واختياري للزائر). ونحفظ وقت موافقتك على هذه السياسة. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) · S2-P4 (VIP guests, details provided by the organiser) stays accurate for staff-created VIP rows and is NOT replaced |
+| PRIVACY-S2-P7 | عند إرسال نموذج تسجيل الحضور: نستخدم بصمة مشفّرة بمفتاح سرّي لعنوان الشبكة ولرقم الجوال في عدّادات مؤقتة تحدّ من التسجيل الآلي والمتكرر. تبقى هذه العدّادات في ذاكرة الخادم فقط، ولا تُحفظ في قاعدة البيانات. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) |
 | PRIVACY-S3-TITLE | لماذا نجمعها | DRAFT — needs owner review |
 | PRIVACY-S3-P1 | لتنظيم البطولات وإدارة المقاعد وقائمة الانتظار، والتواصل معك بشأن مشاركتك، وتنظيم دخول الضيوف، وحماية التسجيل والتصويت من التلاعب. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S3-P2 | لا نستخدم بياناتك في التسويق، ولا نبيعها لأي جهة. | DRAFT — needs owner review |
+| PRIVACY-S3-P3 | عند تسجيل الحضور: نستخدم رقم الجوال لمنع تكرار التسجيل، وللتحقق من هويتك عند طلب تصحيح بياناتك أو حذفها، ونرسل رابط بطاقة الدخول إلى بريدك الإلكتروني. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) · «بالرقم نفسه» was dropped from the editor's text: the database allows one active badge per phone PER KIND |
+| PRIVACY-S3-P4 | عند التصويت: نستخدم رقم الجوال والبريد الإلكتروني للتأكد من أن كل شخص يصوّت مرة واحدة، فلا نقبل إلا صوتًا واحدًا لكل رقم جوال وصوتًا واحدًا لكل بريد إلكتروني. ولا نتحقق منهما برمز أو رابط، لذلك تبقى نتيجة التصويت استرشادية. ولا نرسل إليك شيئًا، ولا نتواصل معك عبرهما. ويطّلع مديرو الموقع على اسمك مع رقم جوالك وبريدك الإلكتروني في قائمة الأصوات بلوحة الإدارة، وهي القائمة التي تُراجَع فيها الأصوات المشبوهة. ونستخدم إجابتك عن سؤال الفريق في التخطيط للبطولات. | DRAFT — needs owner review (A2, 2026-12-20, privacy-compliance content, arabic-editor wording: purpose of the vote identity. One vote per phone and per email = the partial unique constraints in voting/models.py; nothing is sent to voters. The name has no coded purpose beyond the admin list: owner question under DEC-03. «التخطيط للبطولات» for the team answer is the stated design intent (docs/voting.md), owner to confirm) |
 | PRIVACY-S4-TITLE | ما يظهر للعامة | DRAFT — needs owner review |
 | PRIVACY-S4-P1 | تعرض جداول المباريات ونتائجها معرّف اللاعب في اللعبة (Gamer Tag) فقط، ولا يظهر اسمك الكامل أو رقم جوالك. | DRAFT — needs owner review · wording edited 2026-12-07 |
+| PRIVACY-S4-P2 | لا تظهر بطاقة الدخول إلا لمن لديه رابطها، ويظهر عليها اسمك واسم الجهة أو البوث إن وُجد. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) |
 | PRIVACY-S5-TITLE | ملفات تعريف الارتباط (الكوكيز) | DRAFT — needs owner review |
 | PRIVACY-S5-P1 | تستخدم نماذج التصويت والتسجيل ملف تعريف ارتباط أمنيًا لحمايتها من الطلبات المزوّرة. وتستخدم صفحة التصويت ملفًا ثانيًا لمنع تكرار التصويت من المتصفح نفسه، وتنتهي صلاحيته بعد 14 يومًا. ويستخدم نموذجا التصويت والتسجيل أداة Cloudflare Turnstile للتحقق من أن المستخدم ليس برنامجًا آليًا. | DRAFT — needs owner review · wording edited 2026-12-07 |
 | PRIVACY-S5-P2 | لا نستخدم ملفات تتبّع أو أدوات إعلانية. | DRAFT — needs owner review |
+| PRIVACY-S5-P3 | يستخدم نموذج تسجيل الحضور أيضًا ملف تعريف الارتباط الأمني وأداة Cloudflare Turnstile. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) |
 | PRIVACY-S6-TITLE | أين تُحفظ البيانات ومن يطّلع عليها | DRAFT — needs owner review |
 | PRIVACY-S6-P1 | تُحفظ البيانات على خوادم داخل المملكة العربية السعودية [يُؤكَّد بعد اعتماد الاستضافة]، ويمر الاتصال بالموقع عبر خدمة Cloudflare لحمايته وتسريعه. | DRAFT — needs owner review |
 | PRIVACY-S6-P2 | يطّلع على بيانات التسجيل فريق التنظيم المخوَّل فقط، وقد نشارك قوائم المشاركين والنتائج مع الاتحاد السعودي للرياضات الإلكترونية لأغراض تنظيم الفعالية دون غيرها. | DRAFT — needs owner review |
+| PRIVACY-S6-P3 | لا يطّلع على الاسم الكامل ورقم الجوال والبريد الإلكتروني التي تُدخَل عند التصويت إلا مديرو الموقع، أما من يحق له الاطلاع على الأصوات من بقية فريق التنظيم فيراها دون هذه البيانات. ولا نشارك هذه البيانات مع الاتحاد السعودي للرياضات الإلكترونية ولا مع أي جهة أخرى. | DRAFT — needs owner review (A2, 2026-12-20, privacy-compliance content, arabic-editor wording: true by code — voter name/phone/email are not in BallotAdmin.supervisor_fields, and there is no ballot export. The no-sharing promise to the Federation is an owner commitment: confirm) |
 | PRIVACY-S7-TITLE | مدة الاحتفاظ بالبيانات | DRAFT — needs owner review |
 | PRIVACY-S7-P1 | نحذف بيانات اللاعبين والضيوف خلال [30–90] يومًا من انتهاء الفعالية. | DRAFT — needs owner review |
-| PRIVACY-S7-P2 | نحذف البيانات المؤقتة المرتبطة بالتصويت بعد 14 يومًا من إغلاقه، وتصبح البصمات المتبقية غير قابلة للربط بأي شخص عند حذف المفتاح السرّي مع بقية بيانات المشاركين. | DRAFT — needs owner review · wording edited 2026-12-07 |
+| PRIVACY-S7-P2 | تبقى البصمات المحفوظة مع كل صوت إلى أن نحذف المفتاح السرّي مع بقية بيانات المشاركين، ولا يمكن بعد ذلك ربطها بأي شخص. ويبقى رقم شبكة مقدّم خدمة الإنترنت مع الصوت بعد ذلك، وهو يدل على شبكة مقدّم الخدمة لا على الشخص. | DRAFT — needs owner review (A2, 2026-12-20, privacy-compliance content, arabic-editor wording: the old 14-day sentence dropped — strip_vote_signals only nulls a JSON holding a copy of held_reason, which stays as a column, so «نحذف البيانات المؤقتة» misled next to identity data. ASN is never deleted, said plainly) |
+| PRIVACY-S7-P3 | نحذف بيانات الزوار والعارضين الذين سجّلوا حضورهم في موعد حذف بيانات اللاعبين نفسه. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) · wording is the editor's, written without a [placeholder] on purpose (no new gap for the owner); S7-P1 still says «اللاعبين والضيوف» — owner may want «الضيوف» to name visitors and exhibitors |
+| PRIVACY-S7-P4 | نحذف الاسم الكامل ورقم الجوال والبريد الإلكتروني التي تُدخَل عند التصويت في موعد حذف بيانات اللاعبين نفسه، ويبقى الصوت بعد ذلك في النتائج دونها. | DRAFT — needs owner review (A2, 2026-12-20, privacy-compliance content, arabic-editor wording: today's truth — purge_pii blanks voter_name/phone/email at the end-of-life deadline. If the owner accepts A4 (blank them 14 days after the vote closes), rewrite this row with that date) |
 | PRIVACY-S8-TITLE | حقوقك | DRAFT — needs owner review |
 | PRIVACY-S8-P1 | يحق لك الاطلاع على بياناتك، وطلب تصحيحها أو حذفها، وسحب موافقتك في أي وقت. | DRAFT — needs owner review |
 | PRIVACY-S8-P2 | يمكنك الانسحاب من البطولة عبر رابط الإدارة الخاص بك، ولأي طلب آخر راسلنا على [البريد الإلكتروني للتواصل]. | DRAFT — needs owner review |
+| PRIVACY-S8-P3 | عند تنفيذ طلب الحذف نُزيل اسمك ورقم جوالك وبريدك الإلكتروني واسم الجهة أو البوث إن وُجد، وإن كنت ضمن جدول مباريات نستبدل معرّفك في اللعبة باسم محايد. | DRAFT — needs owner review (added 2026-12-15, privacy review finding 2: the notice did not describe /attend/; Arabic-editor checked, wording adopted from the editor) |
+| PRIVACY-S8-P4 | إن كنت قد شاركت في التصويت، فعند تنفيذ طلب الحذف نُزيل اسمك ورقم جوالك وبريدك الإلكتروني من صوتك، وتبقى اللعبة التي اخترتها وإجابتك عن سؤال الفريق في النتائج دونها. ويمكنك أيضًا أن تطلب إزالة بياناتك إن أدخلها شخص آخر في التصويت، بمراسلتنا على البريد الإلكتروني للتواصل المذكور أعلاه. | DRAFT — needs owner review (A2, 2026-12-20, privacy-compliance content, arabic-editor wording: describes erase_person AFTER task A3 (ballots covered: identity blanked, status, choices and team answer kept). NOT true until A3 merges — do not ship this row before it) |
 | PRIVACY-S9-TITLE | المشاركون دون 18 عامًا | DRAFT — needs owner review |
 | PRIVACY-S9-P1 | [يُحدَّد بعد اعتماد سياسة مشاركة من هم دون 18 عامًا وموافقة ولي الأمر.] | DRAFT — needs owner review |
 | PRIVACY-S10-TITLE | تحديث هذه السياسة | DRAFT — needs owner review |
@@ -410,6 +442,16 @@ voter cookie 14 days (voting/views.py), HMAC-only IP/UA (docs/voting.md), signal
 | ERR-BACK-STAFF | العودة إلى لوحة الإدارة | DRAFT — needs owner review (rehearsal 2026-12-07) |
 | ERR-PHONE-INVALID | أدخل رقم جوال سعودي صحيحًا، مثل 0512345678 | DRAFT — needs owner review (rehearsal 2026-12-07) |
 | PHASE-SOON | قريبًا — تابعونا |
+
+## Replies to data-erasure requests (staff emails, not shown on the site — all DRAFT)
+
+Used by hand from the organiser's mailbox (docs/operations.md → Erasing one person). Not in core/content.py.
+
+| Key | Text | Status |
+|---|---|---|
+| ERASE-REPLY-VERIFY | السلام عليكم، وصلنا طلبك بحذف بياناتك. قبل التنفيذ نحتاج إلى التأكد من هويتك: يُرجى الرد من البريد الإلكتروني الذي سجّلت به، أو إرسال رقم الجوال المسجَّل مع لقطة شاشة من رابط الإدارة الخاص بك أو من بطاقة الدخول. لن نُجري أي تغيير قبل ذلك. | DRAFT — needs owner review (added 2026-12-15, Arabic-editor checked). A screenshot only proves the sender has the link — privacy-compliance to decide whether that is enough |
+| ERASE-REPLY-DONE | السلام عليكم، نفّذنا طلبك: حذفنا اسمك ورقم جوالك وبريدك الإلكتروني واسم الجهة أو البوث إن وُجد، ولم يعد رابط الإدارة ولا رابط بطاقة الدخول السابقان يعملان. قد تبقى نسخة من بياناتك في النسخ الاحتياطية للنظام حتى تنتهي مدة حفظها. | DRAFT — needs owner review (added 2026-12-15, Arabic-editor checked) |
+| ERASE-REPLY-DONE-BRACKET | واستبدلنا معرّفك في اللعبة باسم محايد في جدول المباريات، ويبقى قرار مقعدك في البطولة للحكّام. | DRAFT — needs owner review (added 2026-12-15). Add to ERASE-REPLY-DONE only when the command report says the person is in a drawn bracket. Editor wrote «لحَكَم البطولة»; changed to «للحكّام», the term the site already uses (Prizes row) — not re-checked by the editor |
 
 ## Still TODO (owner)
 

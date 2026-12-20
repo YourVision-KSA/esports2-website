@@ -1,5 +1,7 @@
 """Security review 2026-12-15 (voting): findings 1b, 3 and 4."""
 
+from itertools import count
+
 import pytest
 from django.test import Client, override_settings
 
@@ -11,9 +13,24 @@ pytestmark = pytest.mark.django_db
 NAT = "198.51.100.77"
 
 
+_voters = count(1)
+
+
+def voter_fields():
+    """A different person on every call (one vote per phone and per email)."""
+    n = next(_voters)
+    return {
+        "full_name": f"زائر {n}",
+        "phone": f"055{n:07d}",
+        "email": f"ceiling-voter{n}@example.com",
+        "consent": "on",
+        "has_team": "no",
+    }
+
+
 def post_ballot(client, ids, **extra):
     client.get("/vote/", REMOTE_ADDR=extra.pop("REMOTE_ADDR", NAT))
-    return client.post("/vote/", {"choices": ids, **extra}, REMOTE_ADDR=NAT)
+    return client.post("/vote/", {"choices": ids, **voter_fields(), **extra}, REMOTE_ADDR=NAT)
 
 
 # --------------------------------------------------------------------------- 1b
@@ -38,7 +55,7 @@ def test_wrong_number_of_ticks_does_not_spend_the_turnstile_token(
     monkeypatch.setattr("core.turnstile.verify", lambda token, ip="": calls.append(token) or True)
     response = post_ballot(
         Client(),
-        [str(candidate_games[0].pk), str(candidate_games[1].pk)],  # 2 of 3
+        [str(candidate_games[0].pk), str(candidate_games[1].pk)],  # 2, not 1
         **{"cf-turnstile-response": "solved"},
     )
     assert response.status_code == 400
@@ -50,7 +67,7 @@ def test_wrong_number_of_ticks_does_not_spend_the_turnstile_token(
 def test_valid_ballot_still_verifies_turnstile(phase_vote, candidate_games, monkeypatch):
     calls = []
     monkeypatch.setattr("core.turnstile.verify", lambda token, ip="": calls.append(token) or True)
-    ids = [str(g.pk) for g in candidate_games[:3]]
+    ids = [str(g.pk) for g in candidate_games[:1]]
     post_ballot(Client(), ids, **{"cf-turnstile-response": "solved"})
     assert calls == ["solved"]
     assert Ballot.objects.get().status == Ballot.Status.COUNTED
@@ -68,7 +85,7 @@ def test_bad_ticks_without_a_cookie_still_get_a_cookie_to_retry_with(phase_vote,
 
 @override_settings(TURNSTILE_ENABLED=True, VOTE_UNSOLVED_PER_NETWORK_HOUR=3)
 def test_unsolved_ballots_stop_being_stored_above_the_ceiling(phase_vote, candidate_games):
-    ids = [str(g.pk) for g in candidate_games[:3]]
+    ids = [str(g.pk) for g in candidate_games[:1]]
     pages = []
     for _ in range(6):  # a loop that GETs a fresh cookie and POSTs an empty Turnstile token
         response = post_ballot(Client(), ids, **{"cf-turnstile-response": ""})
@@ -82,7 +99,7 @@ def test_unsolved_ballots_stop_being_stored_above_the_ceiling(phase_vote, candid
 def test_ceiling_is_per_network_and_leaves_solved_ballots_alone(
     phase_vote, candidate_games, monkeypatch
 ):
-    ids = [str(g.pk) for g in candidate_games[:3]]
+    ids = [str(g.pk) for g in candidate_games[:1]]
     post_ballot(Client(), ids)  # unsolved: stored (1/1)
     post_ballot(Client(), ids)  # unsolved: over the ceiling, dropped
     assert Ballot.objects.count() == 1
@@ -90,7 +107,7 @@ def test_ceiling_is_per_network_and_leaves_solved_ballots_alone(
     # another network is not affected
     other = Client()
     other.get("/vote/", REMOTE_ADDR="203.0.113.5")
-    other.post("/vote/", {"choices": ids}, REMOTE_ADDR="203.0.113.5")
+    other.post("/vote/", {"choices": ids, **voter_fields()}, REMOTE_ADDR="203.0.113.5")
     assert Ballot.objects.count() == 2
 
     # a solved ballot from the saturated network is still stored and counted
@@ -108,7 +125,7 @@ def test_ceiling_counts_the_last_hour_only_and_stores_no_raw_ip(candidate_games)
 
     from core.security import network_hash
 
-    ids = [g.pk for g in candidate_games[:3]]
+    ids = [g.pk for g in candidate_games[:1]]
 
     def cast(token):
         return services.cast_ballot(

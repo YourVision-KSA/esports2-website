@@ -4,11 +4,14 @@ Classification sets status counted/held with cheap synchronous checks only.
 HELD is a review bucket, not a rejection: the voter sees the same success page.
 """
 
+import hashlib
 import logging
 from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Value
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from core.models import Game
@@ -55,6 +58,36 @@ def unsolved_ceiling_reached(ip_hash: str, now=None) -> bool:
         ip_hash=ip_hash, turnstile_passed=False, created_at__gte=now - timedelta(hours=1)
     )
     return unsolved.count() >= settings.VOTE_UNSOLVED_PER_NETWORK_HOUR
+
+
+def has_counted_twin(*, phone: str, email: str, exclude_pk: int | None = None) -> bool:
+    """True when ANOTHER ballot with status counted has this phone or this email.
+
+    The unique constraints (voting/models.py) cover only solved, live ballots, so they
+    cannot stop two COUNTED ballots on one identity when one of them is unsolved (staff
+    counted a held unsolved ballot, or a real voter arrives after that). Two callers
+    close that gap: BallotAdmin counts a ballot only when this is False, and cast_ballot
+    stores a new solved ballot HELD instead of counted when this is True.
+
+    Compares exactly as the constraints do: phone as stored, email through Lower() in
+    the database (Python's .lower() and __iexact, which uses UPPER, disagree with Lower
+    on some characters). A blank phone or email never matches.
+
+    A counted SOLVED twin makes cast_ballot's insert fail on the constraint, so the voter
+    still gets AlreadyVoted; the HELD status only ever lands on a ballot whose counted
+    twin is unsolved."""
+    others = Ballot.objects.filter(status=Ballot.Status.COUNTED)
+    if exclude_pk is not None:
+        others = others.exclude(pk=exclude_pk)
+    if phone and others.filter(voter_phone=phone).exists():
+        return True
+    if email:
+        return (
+            others.annotate(email_lower=Lower("voter_email"))
+            .filter(email_lower=Lower(Value(email)))
+            .exists()
+        )
+    return False
 
 
 def classify(
@@ -106,6 +139,54 @@ def _lock_network(ip_hash: str) -> None:
         )
 
 
+# Namespace of the per-identity advisory locks: distinct from _VOTE_LOCK_NAMESPACE, so an
+# identity key can never collide with a network key.
+_IDENTITY_LOCK_NAMESPACE = 0x69647479  # "idty"
+
+
+def _identity_lock_key(kind: str, value: str) -> int:
+    """A stable signed 32-bit key for one phone or one (lower-cased) email. hashlib, not
+    hash(): Python's hash() of a str changes per process, and every worker must derive the
+    same key for the same person."""
+    digest = hashlib.sha256(f"{kind}\0{value}".encode()).digest()
+    return int.from_bytes(digest[:4], "big", signed=True)
+
+
+def lock_identity(phone: str, email: str) -> None:
+    """Serialise everything that decides who holds a person's phone and email, until the
+    transaction ends (pg_advisory_xact_lock; call it inside transaction.atomic()).
+
+    Why: has_counted_twin() reads, then a writer counts. Without a lock, staff counting an
+    unsolved ballot and the real voter's solved ballot (or two staff, or two voters on
+    different networks) could each see "no counted twin" and both become counted. Every
+    path that can create or move a COUNTED ballot takes this lock first, then runs the
+    twin check, then writes: cast_ballot and BallotAdmin._bulk. That is what makes "at most
+    one counted ballot per phone and per email" true.
+
+    The email key comes from the database's own lower() (the unique index compares
+    Lower(email), so Python's .lower() could disagree on a few characters and leave two
+    spellings with two locks). A blank phone or email takes no lock. A rare hash collision
+    only makes two different people wait for each other.
+
+    Deadlock: a transaction takes at most these two locks (one phone key, one email key),
+    always in ascending key order, so any two transactions that need both take them in the
+    same order and cannot wait on each other in a circle (this also covers a phone key
+    that happens to equal someone else's email key). cast_ballot takes the network lock
+    BEFORE these and no path takes a network lock while holding one of these, so the
+    network -> identity order is global too."""
+    from django.db import connection
+
+    keys = set()
+    with connection.cursor() as cursor:
+        if phone:
+            keys.add(_identity_lock_key("phone", phone))
+        if email:
+            cursor.execute("SELECT lower(%s)", [email])
+            keys.add(_identity_lock_key("email", cursor.fetchone()[0]))
+        for key in sorted(keys):
+            cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [_IDENTITY_LOCK_NAMESPACE, key])
+
+
 def cast_ballot(
     *,
     voter_token: str,
@@ -114,9 +195,17 @@ def cast_ballot(
     ip: str,
     ua: str,
     asn: int | None = None,
+    voter_name: str = "",
+    voter_phone: str = "",
+    voter_email: str = "",
+    has_team: bool | None = None,
+    team_size: int | None = None,
 ) -> Ballot | None:
     """Create the ballot + choices atomically. Raises AlreadyVoted on a duplicate
-    token (the unique token_hash turns the race into an IntegrityError).
+    token, email or phone (each unique constraint turns the race into an
+    IntegrityError). voter_phone/voter_email arrive already normalized by VoterForm —
+    the constraints compare the stored values, so an unnormalized caller would
+    reopen the one-vote-per-person rule.
 
     Returns None when nothing was stored because the network is over its ceiling of
     unsolved ballots (unsolved_ceiling_reached); the caller shows the usual success page."""
@@ -133,11 +222,29 @@ def cast_ballot(
             if turnstile_ok is not True and unsolved_ceiling_reached(ip_h):
                 log.warning("vote: unsolved-ballot ceiling reached, ballot not stored")
                 return None
+            if turnstile_ok is True:
+                # Before the twin check below and the insert (a solved ballot can become
+                # counted). Unsolved ballots are always held and never count, so they
+                # skip it and a squatter cannot make real voters queue on a lock.
+                lock_identity(voter_phone, voter_email)
             status, held_reason = classify(
                 turnstile_ok=turnstile_ok, asn=asn, ip_hash=ip_h, ua_hash=ua_h
             )
+            if status == Ballot.Status.COUNTED and has_counted_twin(
+                phone=voter_phone, email=voter_email
+            ):
+                # Staff counted an unsolved ballot with this phone or email (the unique
+                # constraints ignore unsolved ballots), so counting this one would put
+                # two counted ballots on one person. Hold it for staff; the voter still
+                # sees the normal success page.
+                status, held_reason = Ballot.Status.HELD, "identity_counted"
             ballot = Ballot.objects.create(
                 token_hash=token_hash(voter_token),
+                voter_name=voter_name,
+                voter_phone=voter_phone,
+                voter_email=voter_email,
+                has_team=has_team,
+                team_size=team_size,
                 status=status,
                 held_reason=held_reason,
                 turnstile_passed=turnstile_ok is True,

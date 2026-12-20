@@ -143,8 +143,12 @@ LOGIN_REDIRECT_URL = "/staff/"
 # HMAC salt for hashing IPs/UAs. Raw values are NEVER stored (CLAUDE.md rule 7).
 SIGNALS_SALT = env("SIGNALS_SALT", default="dev-only-salt")
 
-# Voting (docs/voting.md). CHOICES_PER_BALLOT is provisional — DEC-03.
-CHOICES_PER_BALLOT = env.int("CHOICES_PER_BALLOT", default=3)
+# Voting (docs/voting.md). One game per ballot (DEC-03, 2026-12-16: identified voter,
+# Hussein's vote definition). A constant, not an environment setting: the vote page
+# renders radio buttons, so any other value would make every ballot fail the count check
+# and nobody could vote. voting/checks.py (voting.E001) refuses to start if it is
+# changed here; changing it means building checkboxes first.
+CHOICES_PER_BALLOT = 1
 VOTE_IP_HOURLY_LIMIT = env.int("VOTE_IP_HOURLY_LIMIT", default=5)
 VOTE_UA_IP_10MIN_LIMIT = env.int("VOTE_UA_IP_10MIN_LIMIT", default=3)
 # Ballots that did NOT pass Turnstile are HELD and left out of the two burst counts above,
