@@ -448,7 +448,10 @@ owner first (DEC-09 is open).
 
 **2. Find the ids.** Admin → Players (search by phone) or Invitations. Write down the
 Player id and/or Invitation id. A phone number typed as 05…, +9665… or Arabic digits all
-work for `--phone`.
+work for `--phone`. A person who only voted has no Player or Invitation: use their phone
+(`--phone`) or the email they typed on the vote form (`--email`, any letter case; the
+domain may be typed in capitals or full-width, the command applies the same rule as the
+form). `--email` finds ballots only; it does not look up players or invitations by email.
 
 **3. Report, then do it.** Run as a Cloud Run job (same image, same way as `purge_pii`):
 
@@ -457,11 +460,15 @@ python manage.py erase_person --phone 0551234567          # report only
 python manage.py erase_person --phone 0551234567 --yes    # erase
 python manage.py erase_person --player-id 12 --yes        # or by id
 python manage.py erase_person --invitation-id 7 --yes
+python manage.py erase_person --email name@example.com --yes   # the vote only
 ```
+
+Give exactly one of `--phone`, `--email`, `--player-id`, `--invitation-id`.
 
 The report prints ids and counts only (job output is kept in Cloud Logging, so it never
 shows a name, phone or address). Read it before adding `--yes`: it says how many seats are
-released, how many outbox rows go, and whether the person is in a drawn bracket.
+released, how many outbox rows go, how many ballots (and their ids) are erased, and whether
+the person is in a drawn bracket.
 
 What it does, in any phase: anonymises the Player (name, phone, email, manage link and
 badge token — the old links and QR stop working); replaces their gamer tag with
@@ -470,7 +477,12 @@ the seat and moves the waitlist up; scrubs and revokes every invitation with the
 phone (a checked-in one keeps its status, so attendance counts stay) and frees the phone
 for anyone; deletes outbox rows and registration attempts for them; blanks typed reasons in
 their audit rows and their admin history; writes one `person.erase` audit row (ids and
-counts only). Brackets and print sheets are cached for 30 seconds, so the old tag can
+counts only, ballot ids included). **The vote:** every ballot with that phone (also the
+phone of the player or invitation you selected by id) or, with `--email`, that email gets
+its name, phone and email blanked. Status, chosen game, team answer and the hashes stay, so
+the tally does not change. A person known only from a ballot is erased too. Afterwards the
+phone and email are free again: the same person could vote a second time while the vote is
+open. Brackets and print sheets are cached for 30 seconds, so the old tag can
 show that long.
 
 If the report says the person is **in a drawn bracket**, the slot stays: ask a referee to
@@ -487,8 +499,8 @@ request mailbox thread. **After any restore from a backup, run `erase_person --p
 the restored database may not list them.
 
 **Not covered by the command:** the organiser's sent-mail folder and exported CSVs (see
-End of life), Cloud Run/Cloudflare request logs, and the vote (its hashes cannot be tied
-to a person — docs/voting.md → Privacy).
+End of life), Cloud Run/Cloudflare request logs, and the vote's hashes (token, network,
+browser: they cannot be tied to a person — docs/voting.md → Privacy).
 
 ## End of life (after the event)
 
