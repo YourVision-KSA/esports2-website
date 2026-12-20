@@ -28,6 +28,30 @@ class Command(BaseCommand):
         for row in t["choices"]:
             self.stdout.write(f"  {row['game__slug']}: {row['votes']}")
 
+        self.stdout.write("\nHeld ballots by reason:")
+        held = (
+            Ballot.objects.filter(status=Ballot.Status.HELD)
+            .values("held_reason")
+            .annotate(n=Count("id"))
+            .order_by("-n", "held_reason")
+        )
+        for row in held:
+            self.stdout.write(f"  {row['held_reason'] or '(none)'}: {row['n']}")
+
+        # Team question (asked on every ballot since 2026-12-16): planning data over the
+        # COUNTED ballots only, like the per-game totals. NULL = the ballot predates it.
+        self.stdout.write("\nTeam question (counted ballots):")
+        counted = Ballot.objects.filter(status=Ballot.Status.COUNTED)
+        with_team = counted.filter(has_team=True)
+        self.stdout.write(f"  yes: {with_team.count()}")
+        sizes = dict(with_team.values_list("team_size").annotate(n=Count("id")))
+        for size in range(2, 6):
+            self.stdout.write(f"    team of {size}: {sizes.get(size, 0)}")
+        if sizes.get(None):
+            self.stdout.write(f"    size not given: {sizes[None]}")
+        self.stdout.write(f"  no: {counted.filter(has_team=False).count()}")
+        self.stdout.write(f"  unanswered: {counted.filter(has_team__isnull=True).count()}")
+
         self.stdout.write("\nTop 20 ip_hash by ballot count:")
         top_ips = Ballot.objects.values("ip_hash").annotate(n=Count("id")).order_by("-n")[:20]
         for row in top_ips:

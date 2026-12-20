@@ -1,6 +1,6 @@
 """Seed local development data: the candidate games and a vote-phase SiteConfig.
 
-Game display names are DRAFT strings from docs/content-ar.md (GAME-RL/FIFA/COD)
+Game display names are DRAFT strings from docs/content-ar.md (the GAME-* rows)
 pending the owner's wording and the vote result. Never run in production.
 """
 
@@ -15,7 +15,8 @@ from core.models import Game, SiteConfig
 
 GAMES = [
     # (slug, name_ar [DRAFT], name_en, platform, player-ID label [DRAFT])
-    # International tournament titles — all featured at the Esports World Cup (Riyadh).
+    # 14 international tournament titles: PS5 or PC, plus Super Smash Bros. on Switch
+    # (Hussein's call, 2026-12-16).
     ("rocket-league", "روكيت ليج", "Rocket League", "PS5", "معرّف Epic"),
     ("fifa", "فيفا", "EA SPORTS FC 26", "PS5", "معرّف EA"),
     ("call-of-duty", "كول أوف ديوتي", "Call of Duty: Black Ops 7", "PC", "معرّف Activision"),
@@ -32,8 +33,8 @@ GAMES = [
     ("fatal-fury", "فيتل فيوري", "Fatal Fury: City of the Wolves", "PS5", "معرّف اللاعب"),
 ]
 
-# Seeded once, later dropped from the list (2026-12-16: PS5/PC titles only). Removed
-# from existing dev databases on re-seed; cancelled instead if ballots reference them.
+# Seeded once, later dropped from the list (2026-12-16). Removed from existing dev
+# databases on re-seed; cancelled instead if ballots reference them.
 RETIRED_SLUGS = ["pubg-mobile"]
 
 

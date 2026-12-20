@@ -29,17 +29,18 @@ Registration and brackets exist only for `confirmed` games.
 
 One ballot per voter token **and per person** (2026-12-16 vote redefinition, Hussein:
 the voter enters name, phone and email; one vote each, one game only). Choices per
-ballot = `CHOICES_PER_BALLOT` setting (DEC-03; provisionally 1 since 2026-12-16,
-was 3).
+ballot = `CHOICES_PER_BALLOT` setting (DEC-03): a constant 1 since 2026-12-16 (was 3),
+not an environment setting; the system check `voting.E001` refuses to start otherwise,
+because the page only renders radio buttons.
 
 **Ballot**
 
 | Field | Notes |
 |---|---|
-| token_hash | **unique** — HMAC-SHA256 of the voter token; the one-ballot-per-browser rule |
-| voter_name | voter's name as typed (PII — wiped by purge_pii) |
-| voter_phone | normalized `+9665XXXXXXXX` (registration's normalize_phone); **unique where non-blank** — one vote per phone |
-| voter_email | local part as typed, domain IDNA/lower (attend form's rule); **unique on Lower() where non-blank** — one vote per email |
+| token_hash | **unique** over all ballots, whatever their status — HMAC-SHA256 of the voter token; the one-ballot-per-browser rule |
+| voter_name | voter's name as typed (PII — wiped by purge_pii and by erase_person for the matching person) |
+| voter_phone | normalized `+9665XXXXXXXX` (registration's normalize_phone); PII. **Unique only among live, solved ballots**: `uniq_ballot_voter_phone`, condition non-blank AND `turnstile_passed` AND `status` ≠ `invalidated` (migration 0005) — one vote per phone. An unsolved or invalidated ballot does not take the slot |
+| voter_email | local part as typed, domain IDNA/lower (attend form's rule); PII. **Unique on `Lower()` only among live, solved ballots**: `uniq_ballot_voter_email`, same condition as the phone (migration 0005) — one vote per email |
 | has_team | nullable bool — team question asked on every ballot (2026-12-16); NULL = the ballot pre-dates the question. Not PII: survives purge_pii |
 | team_size | nullable 2–5 — only when has_team is true |
 | status | `counted` \| `held` \| `invalidated` |
@@ -47,13 +48,18 @@ was 3).
 | ip_hash, ua_hash | HMAC-SHA256 with `SIGNALS_SALT`; raw values never stored. ip_hash is of the client network (IPv4 address / IPv6 /64) |
 | asn | bigint (32-bit ASNs), nullable; from the Cloudflare `X-Client-ASN` header, only via the origin shield |
 | signals | JSON: coarse heuristics (header anomalies, timing). No raw PII |
-| held_reason / invalidated_reason | short code; set when status ≠ counted |
-| invalidated_by | FK → staff user, nullable; invalidation is audit-logged |
+| held_reason | short code: why the ballot was (last) held; set by classification or `staff_review` when staff hold it; kept as history after it is counted |
+| invalidated_reason | short code; set only while the ballot is invalidated (cleared when staff move it back) |
+| invalidated_by | FK → staff user, nullable; set only while invalidated; every move is audit-logged |
 
 **BallotChoice**: ballot FK, game FK, `unique(ballot, game)`. App validates count ==
 CHOICES_PER_BALLOT and games are `candidate`.
 
-State machine: `counted ↔ held` (staff review, logged) → `invalidated` (terminal, logged).
+State machine: `counted ↔ held ↔ invalidated`. Every move is a staff action in the admin and
+audit-logged; a ballot is never deleted. Moving a ballot back out of `invalidated` (or into
+`counted`) is subject to the one-vote rule: the action skips it, with a warning, if another
+ballot already holds its phone or email (voting/admin.py, docs/voting.md → one vote per
+person).
 Tallies are computed queries over `status=counted` — never stored counters.
 
 ## Player + Registration (registration)

@@ -25,6 +25,8 @@ from invitations import services as invitation_services
 from invitations.models import Invitation
 from registration import abuse, services
 from registration.models import Player, Registration, RegistrationAttempt
+from voting import services as vote_services
+from voting.models import Ballot, BallotChoice
 
 pytestmark = pytest.mark.django_db
 
@@ -80,10 +82,12 @@ def test_the_report_names_no_personal_data(game):
 
 def test_exactly_one_selector_is_required(game):
     register_sara(game)
-    with pytest.raises(CommandError):
+    with pytest.raises(CommandError, match="exactly one of --phone, --email, --player-id"):
         erase("--yes")
-    with pytest.raises(CommandError):
+    with pytest.raises(CommandError, match="exactly one of"):
         erase("--phone", PHONE, "--player-id", "1", "--yes")
+    with pytest.raises(CommandError, match="exactly one of"):
+        erase("--phone", PHONE, "--email", EMAIL, "--yes")
 
 
 def test_an_invalid_phone_or_unknown_person_is_an_error(game):
@@ -455,3 +459,275 @@ def test_works_in_every_phase(game):
     erase("--player-id", str(player.pk), "--yes")
     player.refresh_from_db()
     assert player.full_name == f"player-{player.pk}"
+
+
+# ------------------------------------------------------------------ the person's vote (A3)
+
+# What a ballot keeps after erasure: everything but the three identity fields.
+IDENTITY = ("voter_name", "voter_phone", "voter_email")
+
+
+def cast(
+    games,
+    *,
+    token="tok-sara",
+    phone=NORMALIZED,
+    email=EMAIL,
+    name=NAME,
+    ip="198.51.100.1",
+    solved=True,
+    team=(True, 3),
+):
+    """A ballot through the real service, so it has choices, hashes and a status."""
+    return vote_services.cast_ballot(
+        voter_token=token,
+        choice_ids=[games[0].pk],
+        turnstile_ok=solved,
+        ip=ip,
+        ua=f"ua-{token}",
+        voter_name=name,
+        voter_phone=phone,
+        voter_email=email,
+        has_team=team[0],
+        team_size=team[1],
+    )
+
+
+def kept(ballot):
+    """Every stored field except the identity, plus the chosen games."""
+    row = Ballot.objects.filter(pk=ballot.pk).values().get()
+    for field in IDENTITY:
+        row.pop(field)
+    row["games"] = sorted(
+        BallotChoice.objects.filter(ballot=ballot).values_list("game_id", flat=True)
+    )
+    return row
+
+
+def test_phone_in_another_spelling_erases_the_ballot(candidate_games):
+    ballot = cast(candidate_games)
+    erase("--phone", "+966 55 123 4567", "--yes")
+    ballot.refresh_from_db()
+    assert (ballot.voter_name, ballot.voter_phone, ballot.voter_email) == ("", "", "")
+
+
+def test_email_with_other_case_and_a_fullwidth_domain_erases_the_ballot(candidate_games):
+    ballot = cast(candidate_games, email="Sara.Otaibi@example.com", phone="+966559990000")
+    erase("--email", "SARA.OTAIBI@ＥＸＡＭＰＬＥ.COM", "--yes")
+    ballot.refresh_from_db()
+    assert (ballot.voter_name, ballot.voter_phone, ballot.voter_email) == ("", "", "")
+
+
+def test_a_person_known_only_from_a_ballot_is_erased_not_an_error(candidate_games):
+    ballot = cast(candidate_games)
+    assert not Player.objects.exists()
+    out = erase("--phone", PHONE, "--yes")
+    assert "Erased" in out and "1 ballot(s) [" + str(ballot.pk) + "]" in out
+    ballot.refresh_from_db()
+    assert ballot.voter_phone == ""
+    # the second run finds nothing, like any unknown person, and logs nothing
+    n = AuditLog.objects.count()
+    with pytest.raises(CommandError, match="nothing"):
+        erase("--phone", PHONE, "--yes")
+    assert AuditLog.objects.count() == n
+
+
+def test_the_ballot_keeps_everything_but_the_three_identity_fields(candidate_games):
+    counted = cast(candidate_games, token="t1")
+    held = cast(
+        candidate_games,
+        token="t2",
+        phone="+966550000011",
+        email="held@example.com",
+        solved=False,
+        team=(False, None),
+    )
+    before = {b.pk: kept(b) for b in (counted, held)}
+    assert before[held.pk]["status"] == "held" and before[held.pk]["held_reason"] == "turnstile"
+
+    erase("--phone", PHONE, "--yes")
+    erase("--email", "HELD@example.com", "--yes")
+
+    for b in (counted, held):
+        assert kept(b) == before[b.pk]  # field by field: status, team answer, hashes, ASN,
+        # signals, reasons, created_at and the choices are untouched
+        b.refresh_from_db()
+        assert (b.voter_name, b.voter_phone, b.voter_email) == ("", "", "")
+
+
+def test_the_tally_is_identical_before_and_after(candidate_games):
+    cast(candidate_games, token="t1")  # counted
+    cast(candidate_games, token="t2", phone="+966550000011", email="h@example.com", solved=False)
+    before = vote_services.tally()
+    assert before["counted"] == 1 and before["held"] == 1
+
+    erase("--phone", PHONE, "--yes")
+    erase("--phone", "0550000011", "--yes")
+
+    assert vote_services.tally() == before
+
+
+def test_another_persons_ballot_is_not_touched(candidate_games):
+    cast(candidate_games, token="t1")
+    other = cast(
+        candidate_games,
+        token="t2",
+        phone="+966550000022",
+        email="other@example.com",
+        name="Someone Else",
+        ip="198.51.100.2",
+    )
+    erase("--phone", PHONE, "--yes")
+    other.refresh_from_db()
+    assert (other.voter_name, other.voter_phone, other.voter_email) == (
+        "Someone Else",
+        "+966550000022",
+        "other@example.com",
+    )
+
+
+def test_a_phone_selector_does_not_match_by_email_and_an_email_selector_not_by_phone(
+    candidate_games,
+):
+    cast(candidate_games, token="t1")
+    same_email = cast(
+        candidate_games, token="t2", phone="+966550000033", ip="198.51.100.2", solved=False
+    )  # same email as Sara, other phone (unsolved, so it can exist)
+    erase("--phone", PHONE, "--yes")
+    same_email.refresh_from_db()
+    assert same_email.voter_email == EMAIL and same_email.voter_phone == "+966550000033"
+
+
+def test_email_selector_looks_at_ballots_only_not_players(game, candidate_games):
+    set_phase(Phase.REGISTRATION)
+    register_sara(game)  # a player with EMAIL, no ballot
+    with pytest.raises(CommandError, match="nothing"):
+        erase("--email", EMAIL, "--yes")
+    assert Player.objects.get().full_name == NAME
+    ballot = cast(candidate_games, phone="+966550000044")
+    erase("--email", EMAIL, "--yes")
+    ballot.refresh_from_db()
+    assert ballot.voter_email == ""
+    assert Player.objects.get().full_name == NAME and Player.objects.get().email == EMAIL
+
+
+def test_an_invalid_email_is_an_error_and_changes_nothing(candidate_games):
+    ballot = cast(candidate_games)
+    for bad in ("not-an-email", "a@b@c", "@example.com", "x@"):
+        with pytest.raises(CommandError, match="valid email"):
+            erase("--email", bad, "--yes")
+    ballot.refresh_from_db()
+    assert ballot.voter_email == EMAIL
+
+
+def test_report_only_changes_nothing_for_a_ballot(candidate_games):
+    ballot = cast(candidate_games)
+    out = erase("--phone", PHONE)
+    assert "Would erase" in out and "1 ballot(s)" in out and "--yes" in out
+    ballot.refresh_from_db()
+    assert (ballot.voter_name, ballot.voter_phone, ballot.voter_email) == (NAME, NORMALIZED, EMAIL)
+    assert not AuditLog.objects.filter(action="person.erase").exists()
+
+
+def test_report_and_audit_row_carry_ballot_ids_and_no_personal_data(candidate_games):
+    first = cast(candidate_games, token="t1")
+    second = cast(
+        candidate_games, token="t2", phone="+966550000055", ip="198.51.100.2", solved=False
+    )  # same email, unsolved
+    report = erase("--email", "sara.otaibi@example.com", "--yes")
+    audit_row = AuditLog.objects.get(action="person.erase")
+
+    ids = sorted([first.pk, second.pk])
+    assert f"2 ballot(s) {ids}" in report
+    assert audit_row.after["ballots"] == 2 and audit_row.after["ballot_ids"] == ids
+    assert "ballots=2" in audit_row.object_id
+    text = report + json.dumps(
+        [audit_row.object_id, audit_row.model, audit_row.before, audit_row.after],
+        ensure_ascii=False,
+    )
+    for secret in (NAME, EMAIL, EMAIL.upper(), NORMALIZED, PHONE, "5512", "+966550000055"):
+        assert secret not in text
+
+
+def test_player_id_selector_also_blanks_that_players_ballot_by_phone(game, candidate_games):
+    set_phase(Phase.REGISTRATION)
+    registration, _ = register_sara(game)
+    ballot = cast(candidate_games)  # voted with the same (normalised) phone
+    other = cast(
+        candidate_games,
+        token="t2",
+        phone="+966550000066",
+        email="o@example.com",
+        name="Other",
+        ip="198.51.100.2",
+    )
+
+    out = erase("--player-id", str(registration.player_id), "--yes")
+
+    assert f"1 ballot(s) [{ballot.pk}]" in out
+    ballot.refresh_from_db()
+    other.refresh_from_db()
+    assert (ballot.voter_name, ballot.voter_phone, ballot.voter_email) == ("", "", "")
+    assert other.voter_name == "Other"
+    row = AuditLog.objects.get(action="person.erase")
+    assert row.after["ballot_ids"] == [ballot.pk]
+    # a second run by phone finds the player already erased and no ballot left: already done
+    n = AuditLog.objects.count()
+    assert "already" in erase("--player-id", str(registration.player_id), "--yes").lower()
+    assert AuditLog.objects.count() == n
+
+
+def test_invitation_selector_blanks_the_ballot_with_the_invitations_phone(candidate_games):
+    inv = make_invitation()  # contact_phone is NORMALIZED
+    ballot = cast(candidate_games)
+    erase("--invitation-id", str(inv.pk), "--yes")
+    ballot.refresh_from_db()
+    assert ballot.voter_phone == ""
+
+
+def test_what_the_vote_form_stored_is_what_the_email_selector_finds(
+    client, phase_vote, candidate_games, settings
+):
+    """The form and the command share one normalisation (voting.forms.normalize_email):
+    a ballot posted through the real form with a full-width domain is found by an
+    ASCII, other-case spelling of the same address."""
+    settings.TURNSTILE_ENABLED = False
+    client.get("/vote/")
+    response = client.post(
+        "/vote/",
+        {
+            "choices": [str(candidate_games[0].pk)],
+            "full_name": NAME,
+            "phone": PHONE,
+            "email": "Sara.Otaibi@ＥＸＡＭＰＬＥ.com",
+            "consent": "on",
+            "has_team": "no",
+        },
+    )
+    assert response.status_code == 200
+    ballot = Ballot.objects.get()
+    assert ballot.voter_email == "Sara.Otaibi@example.com"
+
+    erase("--email", "sara.OTAIBI@Example.COM", "--yes")
+
+    ballot.refresh_from_db()
+    assert (ballot.voter_name, ballot.voter_phone, ballot.voter_email) == ("", "", "")
+
+
+def test_email_is_compared_like_the_ballot_constraint_not_like_iexact(candidate_games):
+    """Lower() in the database, as in the unique constraint: "ſ" (long s) and "s" are one
+    letter to UPPER()/iexact but two people to the constraint, so erasing "sara@..." must
+    not blank the ballot of "ſara@..." (a locale without that mapping passes either way)."""
+    mine = cast(candidate_games, token="t1", email="sara@example.com", phone="+966550000071")
+    theirs = cast(
+        candidate_games,
+        token="t2",
+        email="ſara@example.com",
+        phone="+966550000072",
+        ip="198.51.100.2",
+    )
+    erase("--email", "SARA@example.com", "--yes")
+    mine.refresh_from_db()
+    theirs.refresh_from_db()
+    assert mine.voter_email == ""
+    assert theirs.voter_email == "ſara@example.com"

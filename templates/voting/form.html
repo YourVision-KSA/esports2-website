@@ -6,18 +6,19 @@
 <div class="funnel vote-funnel">
   <div style="display: flex; flex-direction: column; gap: 8px;">
     <h1>{{ content.VOTE_TITLE }}</h1>
-    <p style="font-size: 14px; color: var(--muted);">{{ content.VOTE_INSTR }}</p>
+    <p id="vote-instr" style="font-size: 14px; color: var(--muted);">{{ content.VOTE_INSTR }}</p>
   </div>
 
   {% if error_key == "VOTE_COUNT" %}
-  {# No game picked (or a tampered id): repeat the instruction, which says to pick one. #}
-  <p class="error" role="alert">{{ content.VOTE_INSTR }}</p>
+  {# No game picked (or a tampered id): repeat the instruction, which says to pick one. data-focus-target names the grid: main.js moves focus to its radio (the alert holds no input). #}
+  <p class="error" role="alert" data-focus-target="vote-grid">{{ content.VOTE_INSTR }}</p>
   {% elif error_key %}<p class="error" role="alert">{{ content.ERR_RETRY }}</p>{% endif %}
 
   <form method="post" action="/vote/" style="display: flex; flex-direction: column; gap: 18px;">
     {% csrf_token %}
 
-    <div class="vote-grid">
+    {# One radio group named by the instruction line; aria-invalid only when no game was picked. #}
+    <div class="vote-grid" id="vote-grid" role="radiogroup" aria-labelledby="vote-instr"{% if error_key == "VOTE_COUNT" %} aria-invalid="true"{% endif %}>
       {% for game in games %}
       {# The whole card is the <label>: label content is phrasing content, hence spans. #}
       <label class="vote-card">
@@ -38,8 +39,8 @@
 
     {# Team question (every ballot): main.js shows the size row only after «نعم»; without JavaScript it stays visible and «لا» simply discards it (voting/forms.py clean). #}
     <div class="panel team-panel">
-      {# fieldset+legend, not label_tag: RadioSelect's label_tag renders a dead label (attend form, team audit 2026-12-09). #}
-      <fieldset class="field field-kind"><legend>{{ form.has_team.label }}{{ form.label_suffix }}</legend>{{ form.has_team }}{{ form.has_team.errors }}</fieldset>
+      {# fieldset+legend, not label_tag: RadioSelect's label_tag renders a dead label (attend form, team audit 2026-12-09). No label_suffix here: the question already ends with «؟», so the suffix made «؟:». #}
+      <fieldset class="field field-kind"><legend>{{ form.has_team.label }}</legend>{{ form.has_team }}{{ form.has_team.errors }}</fieldset>
       <div class="field" data-team-size>{{ form.team_size.label_tag }} {{ form.team_size }}{{ form.team_size.errors }}</div>
     </div>
 
