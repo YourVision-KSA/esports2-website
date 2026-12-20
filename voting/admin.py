@@ -33,7 +33,17 @@ class BallotAdmin(SupervisorSafeMixin, admin.ModelAdmin):
         "created_at",
     )
     # "choices__game" gives the count of ballots per game (the admin's own result count).
-    list_filter = ("status", "held_reason", "turnstile_passed", "choices__game")
+    # has_team / team_size: the team answer (Unknown = ballot cast before the question).
+    # Not in supervisor_fields, so the supervisor's list does not offer them (and a
+    # has_team= lookup typed into the URL is refused).
+    list_filter = (
+        "status",
+        "held_reason",
+        "turnstile_passed",
+        "has_team",
+        "team_size",
+        "choices__game",
+    )
     search_fields = ("ip_hash", "asn", "voter_name", "voter_phone", "voter_email")
     # Supervisor: status and counts only — no voter name/phone/email, token/IP/UA hash, ASN
     # or review signals, and none of the bulk actions below (core/admin.py
