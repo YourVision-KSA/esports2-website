@@ -100,7 +100,17 @@
   var sizeRow = document.querySelector("[data-team-size]");
   if (sizeRow) {
     var yesRadio = document.querySelector('input[name="has_team"][value="yes"]');
-    var syncTeam = function () { sizeRow.hidden = !(yesRadio && yesRadio.checked); };
+    var sizeSelect = sizeRow.querySelector("select");
+    /* The select is required only while it is shown: a hidden required field would block
+       the submit with no way to fill it. The server rule stays (voting/forms.py clean). */
+    var syncTeam = function () {
+      var yes = !!(yesRadio && yesRadio.checked);
+      sizeRow.hidden = !yes;
+      if (!sizeSelect) return;
+      sizeSelect.required = yes;
+      if (yes) sizeSelect.setAttribute("aria-required", "true");
+      else sizeSelect.removeAttribute("aria-required");
+    };
     document.querySelectorAll('input[name="has_team"]').forEach(function (radio) {
       radio.addEventListener("change", syncTeam);
     });
