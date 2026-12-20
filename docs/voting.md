@@ -63,6 +63,7 @@ What the ballot holds, by form (`voting/forms.py` `VoterForm`, `voting/models.py
 | ASN in datacenter/hosting/VPN list (static list shipped in repo, updatable) | held |
 | > N ballots from same `ip_hash` in 1 h (default N=5 — campus/carrier NAT means SOFT handling: hold, don't block) | held |
 | > M ballots from same `ua_hash`+`ip_hash` in 10 min (default M=3) | held |
+| A **counted** ballot already has the same non-blank phone or email (email compared with `Lower`), checked inside `cast_ballot`'s transaction | held, reason `identity_counted`; the voter sees the normal success page |
 
 `ip_hash` is the HMAC of the client **network** (the address for IPv4 / IPv4-mapped, the
 /64 for IPv6 — core.security.network_key), so rotating IPv6 addresses inside one line does
@@ -135,11 +136,10 @@ Admin rules (`BallotAdmin`, voting/admin.py). The bulk actions count, hold and i
 ballot in its own transaction, update and audit it separately, and skip a ballot whose
 change would clash with another live ballot (for example reinstating an invalidated ballot
 whose phone has voted since), with a warning. "Mark counted" also refuses a ballot whose phone
-or email already belongs to a counted ballot. Together with the constraints this gives at most
-one counted ballot per phone and per email, with one exception: a solved ballot cast after
-staff counted an unsolved ballot with the same phone or email is accepted by the database
-and counted by `classify`, because the unsolved one is outside the constraint. Check the
-phone and email before counting an unsolved ballot.
+or email already belongs to a counted ballot. The constraints do not see an unsolved ballot, so
+a counted unsolved ballot (one that staff counted) is outside them. `cast_ballot` closes that gap: if a counted ballot already has the same non-blank
+phone or email, the new ballot is stored held with reason `identity_counted` instead of counted.
+Together these give at most one counted ballot per phone and per email.
 
 ## Rate limiting (defense in depth)
 
