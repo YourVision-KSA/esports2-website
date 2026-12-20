@@ -1,6 +1,6 @@
 # Product Brief — E-SPORTS 2 Website
 
-Last updated: 2026-10-20. Open decisions are tracked as DEC-xx in `docs/plan.md`.
+Last updated: 2026-12-20 (vote rules, actors and data inventory for the identified ballot). Open decisions are tracked as DEC-xx in `docs/plan.md`.
 
 ## 1. The event (FACTS)
 
@@ -38,7 +38,7 @@ Last updated: 2026-10-20. Open decisions are tracked as DEC-xx in `docs/plan.md`
 | Actor | Access | What they do |
 |---|---|---|
 | Visitor | public | Browse content, watch streams, view brackets |
-| Voter | public + signed token | Cast one ballot in the game vote |
+| Voter | public; typed name, phone and email (declared, not verified) + signed browser token | Cast one ballot for one game and answer the team question. One vote per person and per browser. The identified ballot awaits owner sign-off (DEC-03) |
 | Player | public + secret manage link | Register for exactly one tournament, view status, withdraw |
 | Admin | staff login + 2FA | Everything: config, exports, invalidations, invitations |
 | Referee | staff login + 2FA | Enter and correct match results |
@@ -52,8 +52,10 @@ export, so the rule does not depend on which permissions the group is later give
 supervisor never has `/staff/results/`, `/staff/checkin/`, `/staff/print/players/` or
 `/staff/print/vips/`. Contact details stay admin-only (CLAUDE.md rule 7).
 
-**No player or voter accounts.** Players are identified by a secret link; voters by a signed
-browser token.
+**No player or voter accounts.** Players are identified by a secret link. A voter has no
+account: a signed browser token limits each browser to one ballot, and the name, phone and
+email typed on the form limit each person to one. Those three are declared, not verified (no
+OTP, no email link), which is why the vote stays advisory (docs/voting.md).
 
 ## 3. Scope (owner's decisions, 2026-10)
 
@@ -90,8 +92,11 @@ assumption).
 - Seats: 16 per game. First come, first served; **no overbooking ever**.
 - Waitlist: FIFO per game, promoted automatically on withdrawal/removal. Cap per game:
   suggested 8 (DEC-07).
-- Vote: open to everyone, no identity verification, **advisory** result. Anti-abuse per
-  docs/voting.md. Counting rules published before the vote opens.
+- Vote: open to everyone, **advisory** result. One game per ballot. The voter types name,
+  phone and email and answers «هل لديك فريق؟» (yes: team size 2–5); one vote per person
+  (a second ballot with the same phone or email is refused) and one per browser. The identity
+  is **not verified**. The identified ballot is pending owner sign-off (DEC-03). Anti-abuse
+  per docs/voting.md. Counting rules published before the vote opens.
 - Event rules shown on site (keep Arabic text verbatim from docs/content-ar.md): arrive 15
   minutes before your match or forfeit · referee decisions final · players may bring their own
   controller/headset · sportsmanship required; abuse = disqualification · no cheating tools.
@@ -103,7 +108,15 @@ assumption).
 
 - Collected: player full name, Saudi phone, per-game player ID(s), optional email; VIP name +
   contact; attendance registrants (visitor/booth, 2026-12-09): name, Saudi phone, email,
-  org/booth name; voter signal hashes (HMAC of IP/UA — never raw). **No national/iqama ID** (A6).
+  org/booth name; **voters (2026-12-16, pending DEC-03): name, phone and email, plus the team
+  answer** (has a team yes/no, size 2–5); voter signal hashes (HMAC of IP/UA — never raw).
+  **No national/iqama ID** (A6).
+- Vote data: the voter name, phone and email are personal data. They are kept until
+  `purge_pii` at the retention deadline, or until `erase_person` for one person; admins see
+  them, the supervisor does not. Whether to blank them earlier (suggested: 14 days after the
+  vote closes, with the signals) is an open owner decision (review 2026-12-16, A4). The team
+  answer is planning data and stays. The privacy notice still says the vote collects no
+  personal data and is being rewritten (A2).
 - Exact registration fields: DEC-08. Under-18 policy and guardian consent: DEC-09.
 - Controller (Your Vision vs. university): UNKNOWN — being confirmed. Privacy notice +
   retention period (suggest 30–90 days post-event) must be live before registration opens.
