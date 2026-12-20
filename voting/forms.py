@@ -11,6 +11,24 @@ from registration.forms import _arabic_errors, _consent_label
 from registration.models import normalize_phone
 
 
+def normalize_email(raw: str) -> str:
+    """One spelling per mailbox domain: IDNA + lower-case domain, local part as typed.
+
+    The single rule for a voter's email, used by VoterForm.clean_email and by
+    `erase_person --email`, so what the form stores and what erasure searches for cannot
+    drift apart. Same rule as the attendance form (security review 2026-12-15): otherwise
+    full-width or mixed-case domain spellings of one inbox would each get a fresh vote.
+    The local part stays as typed; the unique constraint compares it without case (Lower
+    in voting/models.py). Raises ValidationError when the domain cannot be encoded.
+    The caller has already run Django's EmailValidator."""
+    local, _, domain = raw.rpartition("@")
+    try:
+        domain = domain.encode("idna").decode("ascii").lower()
+    except UnicodeError:
+        raise ValidationError(CONTENT["ERR_EMAIL_INVALID"]) from None
+    return f"{local}@{domain}"
+
+
 class VoterForm(forms.Form):
     full_name = forms.CharField(max_length=120, label=CONTENT["REG_FIELD_NAME"])
     phone = forms.CharField(
@@ -59,16 +77,8 @@ class VoterForm(forms.Form):
             raise ValidationError(CONTENT["ERR_PHONE_INVALID"]) from None
 
     def clean_email(self):
-        """One spelling per mailbox domain (IDNA + lower), same as the attendance form
-        (security review 2026-12-15): otherwise full-width or mixed-case domain spellings
-        of one inbox would each get a fresh vote. The local part stays as typed; the
-        unique constraint compares it without case (Lower in voting/models.py)."""
-        local, _, domain = self.cleaned_data["email"].rpartition("@")
-        try:
-            domain = domain.encode("idna").decode("ascii").lower()
-        except UnicodeError:
-            raise ValidationError(CONTENT["ERR_EMAIL_INVALID"]) from None
-        return f"{local}@{domain}"
+        """See normalize_email: one spelling per mailbox domain."""
+        return normalize_email(self.cleaned_data["email"])
 
     def clean(self):
         """Resolve the team question: «نعم» requires the team size; «لا» discards any

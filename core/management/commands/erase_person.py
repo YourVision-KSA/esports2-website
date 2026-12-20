@@ -3,6 +3,7 @@
 
     python manage.py erase_person --phone 0551234567            # report only
     python manage.py erase_person --phone 0551234567 --yes      # do it
+    python manage.py erase_person --email name@example.com --yes   # votes only
     python manage.py erase_person --player-id 12 --yes
     python manage.py erase_person --invitation-id 7 --yes
 
@@ -24,7 +25,14 @@ core/erasure.py), in ANY phase and after the draw:
   * registration attempts (hashes) of the person are deleted;
   * typed free text in the person's audit rows is blanked, and the Django admin history of
     their rows is anonymised;
-  * ONE `person.erase` audit row with ids and counts only.
+  * votes: every ballot with the person's phone (the --phone, or the player's or
+    invitation's phone) or, with --email, the same email compared without case, gets its
+    voter_name, voter_phone and voter_email blanked. Status, choices, team answer, the
+    token/network/browser hashes, ASN, signals, reasons and created_at stay, so the tally
+    does not change. `--email` matches ballots only: it does not look up players or
+    invitations by address. A person known only from a ballot is erased. Afterwards the
+    phone and email are free again: the same person could vote again;
+  * ONE `person.erase` audit row with ids and counts only (ballot ids included).
 
 The report prints ids and counts, never a name, phone or address: Cloud Run keeps job
 output in its logs.
@@ -32,8 +40,10 @@ output in its logs.
 
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
+from django.core.validators import validate_email
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Value
+from django.db.models.functions import Lower
 
 from bracket.models import Match
 from core import audit
@@ -48,6 +58,8 @@ from core.models import AuditLog, OutboxEmail
 from invitations.models import Invitation, new_invite_token
 from registration import abuse, services
 from registration.models import PHONE_RE, Player, Registration, RegistrationAttempt, normalize_phone
+from voting.forms import normalize_email
+from voting.models import Ballot
 
 
 def _normalised_or_none(raw: str) -> str | None:
@@ -55,6 +67,20 @@ def _normalised_or_none(raw: str) -> str | None:
         return normalize_phone(raw)
     except ValidationError:
         return None
+
+
+def _ballots_for(phone: str | None, email: str | None) -> list[Ballot]:
+    """Ballots with this phone (as stored: the form normalises it) or this email. The email
+    is compared with Lower() in the database, exactly like the unique constraint on
+    ballots (voting/models.py)."""
+    match = Q(pk__in=[])
+    if phone is not None:
+        match |= Q(voter_phone=phone)
+    if email is not None:
+        match |= Q(email_lower=Lower(Value(email)))
+    return list(
+        Ballot.objects.annotate(email_lower=Lower("voter_email")).filter(match).order_by("pk")
+    )
 
 
 def _invitations_with_phone(phone: str) -> list[Invitation]:
@@ -82,6 +108,9 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--phone", help="the person's mobile number, as typed on the forms")
+        parser.add_argument(
+            "--email", help="a voter's email (votes only; players and invitations are not searched)"
+        )
         parser.add_argument("--player-id", type=int, help="Player id (from the admin)")
         parser.add_argument("--invitation-id", type=int, help="Invitation id (from the admin)")
         parser.add_argument("--yes", action="store_true", help="do it (otherwise: report only)")
@@ -89,16 +118,29 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------ selection
 
     def _select(self, options):
-        chosen = [k for k in ("phone", "player_id", "invitation_id") if options[k] is not None]
+        chosen = [
+            k for k in ("phone", "email", "player_id", "invitation_id") if options[k] is not None
+        ]
         if len(chosen) != 1:
-            raise CommandError("Give exactly one of --phone, --player-id, --invitation-id.")
+            raise CommandError(
+                "Give exactly one of --phone, --email, --player-id, --invitation-id."
+            )
         phone = None
+        email = None
         players: list[Player] = []
         invitations: list[Invitation] = []
         if options["phone"] is not None:
             phone = _normalised_or_none(options["phone"])
             if phone is None:
                 raise CommandError("That is not a Saudi mobile number.")
+        elif options["email"] is not None:
+            # Same rule as the vote form (voting.forms.normalize_email), after Django's own
+            # validator, so "SARA@Ｅｘａｍｐｌｅ.com" finds the ballot the form stored.
+            try:
+                validate_email(options["email"])
+                email = normalize_email(options["email"])
+            except ValidationError:
+                raise CommandError("That is not a valid email address.") from None
         elif options["player_id"] is not None:
             player = Player.objects.filter(pk=options["player_id"]).first()
             if player is None:
@@ -117,13 +159,14 @@ class Command(BaseCommand):
             )
             found = {i.pk: i for i in [*invitations, *_invitations_with_phone(phone)]}
             invitations = list(found.values())
-        if not players and not invitations:
+        ballots = _ballots_for(phone, email)
+        if not players and not invitations and not ballots:
             raise CommandError("Found nothing for that selector; nothing was changed.")
-        return phone, players, invitations
+        return phone, players, invitations, ballots
 
     # ------------------------------------------------------------------ plan
 
-    def _plan(self, phone, players, invitations):
+    def _plan(self, phone, players, invitations, ballots):
         player_ids = [p.pk for p in players]
         registrations = list(Registration.objects.filter(player_id__in=player_ids))
         reg_ids = [r.pk for r in registrations]
@@ -186,6 +229,7 @@ class Command(BaseCommand):
             "outbox_kept": outbox_kept,
             "attempt_ids": attempt_ids,
             "audit_rows": audit_rows,
+            "ballots": ballots,
         }
 
     def _report(self, plan, verb):
@@ -193,8 +237,11 @@ class Command(BaseCommand):
         w(
             f"{verb}: {len(plan['players'])} player(s) {[p.pk for p in plan['players']]}, "
             f"{len(plan['registrations'])} registration(s), "
-            f"{len(plan['invitations'])} invitation(s) {[i.pk for i in plan['invitations']]}."
+            f"{len(plan['invitations'])} invitation(s) {[i.pk for i in plan['invitations']]}, "
+            f"{len(plan['ballots'])} ballot(s) {[b.pk for b in plan['ballots']]}."
         )
+        if plan["ballots"]:
+            w("  ballots: name, phone, email blanked; status, choices kept (tally unchanged).")
         if plan["to_release"]:
             w(f"  {len(plan['to_release'])} seat(s) released; the waitlist moves up.")
         if plan["in_bracket"]:
@@ -214,13 +261,16 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------ run
 
     def handle(self, *args, **options):
-        phone, players, invitations = self._select(options)
-        if all(_is_erased_player(p) for p in players) and all(
-            _is_erased_invitation(i) for i in invitations
+        phone, players, invitations, ballots = self._select(options)
+        # A ballot that still matches has not been erased (a blanked one no longer matches).
+        if (
+            not ballots
+            and all(_is_erased_player(p) for p in players)
+            and all(_is_erased_invitation(i) for i in invitations)
         ):
             self.stdout.write("Already erased; nothing to do.")
             return
-        plan = self._plan(phone, players, invitations)
+        plan = self._plan(phone, players, invitations, ballots)
         if not options["yes"]:
             self._report(plan, "Would erase")
             self.stdout.write("Report only. Run again with --yes to erase (irreversible).")
@@ -252,6 +302,10 @@ class Command(BaseCommand):
             if inv.status != Invitation.Status.CHECKED_IN:
                 inv.status = Invitation.Status.REVOKED
             inv.save()
+        # 4b. votes: identity only; everything the tally and the review use stays
+        Ballot.objects.filter(pk__in=[b.pk for b in plan["ballots"]]).update(
+            voter_name="", voter_phone="", voter_email=""
+        )
         # 5. mail, attempts
         OutboxEmail.objects.filter(pk__in=plan["outbox_delete"]).delete()
         RegistrationAttempt.objects.filter(pk__in=plan["attempt_ids"]).delete()
@@ -268,7 +322,10 @@ class Command(BaseCommand):
             None,
             "person.erase",
             model=Player._meta.label,
-            object_id=f"players={len(ids[Player])},invitations={len(ids[Invitation])}",
+            object_id=(
+                f"players={len(ids[Player])},invitations={len(ids[Invitation])},"
+                f"ballots={len(plan['ballots'])}"
+            ),
             after={
                 "players": len(ids[Player]),
                 "player_ids": ids[Player],
@@ -277,6 +334,8 @@ class Command(BaseCommand):
                 "kept_in_bracket": len(plan["in_bracket"]),
                 "invitations": len(ids[Invitation]),
                 "invitation_ids": ids[Invitation],
+                "ballots": len(plan["ballots"]),
+                "ballot_ids": [b.pk for b in plan["ballots"]],
                 "outbox_deleted": len(plan["outbox_delete"]),
                 "outbox_kept_shared_address": plan["outbox_kept"],
                 "attempts_deleted": len(plan["attempt_ids"]),
