@@ -201,7 +201,7 @@ staff trained, runbook printed · min-instances=1 for event days.
 7. Hero 3D interactivity reduced (no drag, parallax only) → still 3D, less input code
 
 ---
-**Never cut:** seat-claim transaction correctness · one ballot per token · staff 2FA ·
+**Never cut:** seat-claim transaction correctness · one ballot per person and per browser · staff 2FA ·
 server-side phase gating · backups/PITR · the printed event-day fallback.
 
 ## Decision log (owner input needed; owner = Your Vision)
