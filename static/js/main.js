@@ -75,7 +75,17 @@
      the fix is. The top error box (.error[role=alert]) wins over field errors: it explains
      the whole-form problem (e.g. no game picked). */
   var firstError = document.querySelector(".error[role='alert'], .errorlist");
-  if (firstError) {
+  var focusGrid = firstError && document.getElementById(firstError.getAttribute("data-focus-target") || "");
+  var gridRadio = focusGrid && (focusGrid.querySelector("input:checked") || focusGrid.querySelector("input"));
+  if (gridRadio) {
+    /* The vote page's "pick a game" alert holds no input: focus the game grid instead (the
+       ticked radio if any, else the first). The alert stays in view when the radio is in
+       the first row; a ticked radio further down is centred. */
+    gridRadio.focus({ preventScroll: true });
+    var firstCard = focusGrid.querySelector("input") === gridRadio;
+    (firstCard ? firstError : gridRadio.closest("label") || gridRadio)
+      .scrollIntoView({ block: firstCard ? "start" : "center" });
+  } else if (firstError) {
     var errWrap = firstError.closest(".field, fieldset") || firstError;
     /* No behavior given: the html scroll-behavior rule decides (smooth; instant
        under prefers-reduced-motion) — same as every other scroll on the site. */
