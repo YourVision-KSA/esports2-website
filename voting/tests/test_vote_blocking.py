@@ -513,3 +513,17 @@ def test_has_counted_twin_ignores_the_ballot_itself_and_blanks():
     assert not services.has_counted_twin(phone=PHONE_STORED, email=EMAIL, exclude_pk=own.pk)
     assert services.has_counted_twin(phone=PHONE_STORED, email="")
     assert not services.has_counted_twin(phone="", email="")
+
+
+def test_the_twin_check_compares_email_like_the_constraint_not_like_iexact(admin_client):
+    """The unique index compares Lower(email). __iexact compares UPPER(), which calls
+    "ſ" (long s) and "s" the same person while Lower() does not, so an iexact check would
+    refuse to count a ballot the database itself treats as a different person. (With a
+    database locale that has no such case mapping both spellings differ either way and the
+    test still passes.)"""
+    make_ballot(phone=PHONE_STORED, email="ſam@example.com", solved=True, status="counted")
+    other = make_ballot(phone="+966553334444", email="sam@example.com", solved=False)
+    _, shown = bulk(admin_client, "mark_counted", other)
+    assert not any("skipped" in m for m in shown)
+    other.refresh_from_db()
+    assert other.status == Ballot.Status.COUNTED

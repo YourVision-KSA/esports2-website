@@ -712,3 +712,22 @@ def test_what_the_vote_form_stored_is_what_the_email_selector_finds(
 
     ballot.refresh_from_db()
     assert (ballot.voter_name, ballot.voter_phone, ballot.voter_email) == ("", "", "")
+
+
+def test_email_is_compared_like_the_ballot_constraint_not_like_iexact(candidate_games):
+    """Lower() in the database, as in the unique constraint: "ſ" (long s) and "s" are one
+    letter to UPPER()/iexact but two people to the constraint, so erasing "sara@..." must
+    not blank the ballot of "ſara@..." (a locale without that mapping passes either way)."""
+    mine = cast(candidate_games, token="t1", email="sara@example.com", phone="+966550000071")
+    theirs = cast(
+        candidate_games,
+        token="t2",
+        email="ſara@example.com",
+        phone="+966550000072",
+        ip="198.51.100.2",
+    )
+    erase("--email", "SARA@example.com", "--yes")
+    mine.refresh_from_db()
+    theirs.refresh_from_db()
+    assert mine.voter_email == ""
+    assert theirs.voter_email == "ſara@example.com"
