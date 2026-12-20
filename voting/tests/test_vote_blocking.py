@@ -527,3 +527,305 @@ def test_the_twin_check_compares_email_like_the_constraint_not_like_iexact(admin
     assert not any("skipped" in m for m in shown)
     other.refresh_from_db()
     assert other.status == Ballot.Status.COUNTED
+
+
+# ------------------------------------------------------- the identity lock (review M1)
+
+
+def test_identity_lock_keys_are_stable_and_case_blind_and_skip_blanks():
+    """lock_identity takes one advisory lock per non-blank identifier: the same person
+    always maps to the same key (hashlib, not hash()), an email in another letter case to
+    the same key, and a blank to none."""
+    from django.db import connection, transaction
+
+    def held():
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT objid FROM pg_locks WHERE locktype = 'advisory' "
+                "AND pid = pg_backend_pid() AND classid = %s ORDER BY objid",
+                [services._IDENTITY_LOCK_NAMESPACE],
+            )
+            return [row[0] for row in cursor.fetchall()]
+
+    def locks_for(phone, email):
+        with transaction.atomic():
+            before = set(held())
+            services.lock_identity(phone, email)
+            return sorted(set(held()) - before)
+
+    both = locks_for(PHONE_STORED, "Sam.Smith@Example.com")
+    assert len(both) == 2
+    # advisory locks taken inside the test's own transaction stay held, so compare keys
+    # through the helper instead of through pg_locks for the repeat cases
+    key = services._identity_lock_key
+    # Pinned values: a key computed with Python's per-process hash() would differ between
+    # workers (and between runs), so two workers would not exclude each other.
+    assert key("phone", PHONE_STORED) == 1995651317
+    assert key("email", "victim@example.com") == 924170429
+    assert key("phone", PHONE_STORED) != key("email", PHONE_STORED)
+    assert key("phone", PHONE_STORED) != key("phone", "+966553334444")
+    # signed 32-bit, as pg_advisory_xact_lock(int4, int4) needs
+    assert -(2**31) <= key("email", "x@example.com") < 2**31
+    # the email key is taken from the database's lower(): another spelling is the same lock
+    assert locks_for("", "SAM.SMITH@example.COM") == []  # already held from `both` above
+    # blanks: no lock at all, and a blank email leaves only the phone lock
+    assert locks_for("", "") == []
+    assert len(locks_for("+966550000077", "")) == 1
+    assert len(locks_for("", "only.email@example.com")) == 1
+
+
+def run_in_thread(fn):
+    """Run fn in its own thread (own DB connection, closed at the end); returns the thread
+    and a dict that gets "result" or "error"."""
+    import threading
+
+    from django.db import connection
+
+    box = {}
+
+    def target():
+        try:
+            box["result"] = fn()
+        except Exception as exc:  # noqa: BLE001 - the test inspects it
+            box["error"] = exc
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=target)
+    thread.start()
+    return thread, box
+
+
+@pytest.mark.concurrency
+@pytest.mark.django_db(transaction=True)
+def test_staff_counting_while_the_real_voter_casts_leaves_one_counted_ballot(monkeypatch):
+    """Review M1. Staff count held unsolved ballot X (phone P); the admin's transaction is
+    paused after its update, before it commits. Meanwhile the real voter's solved ballot
+    with P is cast. Without the identity lock the voter's twin check sees no counted
+    ballot and both end up counted; with it the voter waits for the admin's commit and is
+    held (identity_counted)."""
+    import threading
+    import time
+
+    from django.contrib.admin.sites import site
+    from django.contrib.auth import get_user_model
+
+    from voting.admin import BallotAdmin
+
+    game = Game.objects.create(slug="m1", name_ar="م", status=Game.Status.CANDIDATE)
+    user = get_user_model().objects.create_superuser("boss", password="x")
+    x = make_ballot(phone=PHONE_STORED, email=EMAIL, solved=False, status="held")
+    admin_paused, release_admin = threading.Event(), threading.Event()
+
+    from core import audit
+
+    real_record = audit.record
+
+    def paused_record(*args, **kwargs):
+        real_record(*args, **kwargs)  # the audit row is written inside the same transaction
+        admin_paused.set()
+        release_admin.wait(10)
+
+    monkeypatch.setattr(audit, "record", paused_record)
+
+    class Request:
+        pass
+
+    request = Request()
+    request.user = user
+    model_admin = BallotAdmin(Ballot, site)
+    model_admin.message_user = lambda *a, **k: None
+
+    admin_thread, admin_box = run_in_thread(
+        lambda: model_admin._bulk(
+            request, Ballot.objects.filter(pk=x.pk), Ballot.Status.COUNTED, "ballot.count"
+        )
+    )
+    assert admin_paused.wait(10)
+    voter_thread, voter_box = run_in_thread(
+        lambda: services.cast_ballot(
+            voter_token="real",
+            choice_ids=[game.pk],
+            turnstile_ok=True,
+            ip="198.51.100.9",
+            ua="ua",
+            voter_name="real",
+            voter_phone=PHONE_STORED,
+            voter_email=EMAIL,
+        )
+    )
+    time.sleep(0.7)  # the unfixed voter finishes in this gap; the fixed one is waiting
+    release_admin.set()
+    admin_thread.join(20)
+    voter_thread.join(20)
+
+    assert "error" not in admin_box and "error" not in voter_box, (admin_box, voter_box)
+    counted = Ballot.objects.filter(status=Ballot.Status.COUNTED, voter_phone=PHONE_STORED)
+    assert counted.count() == 1
+    voter_ballot = voter_box["result"]
+    assert (voter_ballot.status, voter_ballot.held_reason) == (
+        Ballot.Status.HELD,
+        "identity_counted",
+    )
+
+
+@pytest.mark.concurrency
+@pytest.mark.django_db(transaction=True)
+def test_the_real_voter_casting_while_staff_count_leaves_one_counted_ballot(monkeypatch):
+    """The other order. The voter's solved ballot is classified COUNTED and paused before
+    it commits; staff count unsolved X with the same phone meanwhile. Without the lock in
+    the admin the twin check sees nothing and X is counted too; with it the admin waits
+    for the voter's commit and then skips X."""
+    import threading
+    import time
+
+    from django.contrib.admin.sites import site
+    from django.contrib.auth import get_user_model
+
+    from voting.admin import BallotAdmin
+
+    game = Game.objects.create(slug="m1b", name_ar="م", status=Game.Status.CANDIDATE)
+    user = get_user_model().objects.create_superuser("boss", password="x")
+    x = make_ballot(phone=PHONE_STORED, email=EMAIL, solved=False, status="held")
+    voter_paused, release_voter = threading.Event(), threading.Event()
+    real_classify = services.classify
+
+    def paused_classify(**kwargs):
+        result = real_classify(**kwargs)
+        voter_paused.set()
+        release_voter.wait(10)
+        return result
+
+    monkeypatch.setattr(services, "classify", paused_classify)
+
+    class Request:
+        pass
+
+    request = Request()
+    request.user = user
+    shown = []
+    model_admin = BallotAdmin(Ballot, site)
+    model_admin.message_user = lambda req, text, level=None: shown.append(text)
+
+    voter_thread, voter_box = run_in_thread(
+        lambda: services.cast_ballot(
+            voter_token="real",
+            choice_ids=[game.pk],
+            turnstile_ok=True,
+            ip="198.51.100.9",
+            ua="ua",
+            voter_name="real",
+            voter_phone=PHONE_STORED,
+            voter_email=EMAIL,
+        )
+    )
+    assert voter_paused.wait(10)
+    admin_thread, admin_box = run_in_thread(
+        lambda: model_admin._bulk(
+            request, Ballot.objects.filter(pk=x.pk), Ballot.Status.COUNTED, "ballot.count"
+        )
+    )
+    time.sleep(0.7)
+    release_voter.set()
+    voter_thread.join(20)
+    admin_thread.join(20)
+
+    assert "error" not in admin_box and "error" not in voter_box, (admin_box, voter_box)
+    assert voter_box["result"].status == Ballot.Status.COUNTED
+    x.refresh_from_db()
+    assert x.status == Ballot.Status.HELD  # skipped, not counted next to the voter's
+    assert any("skipped" in text and str(x.pk) in text for text in shown)
+    assert (
+        Ballot.objects.filter(status=Ballot.Status.COUNTED, voter_phone=PHONE_STORED).count() == 1
+    )
+    assert not audit_rows("ballot.count", x).exists()
+
+
+# ------------------------------------------------------- staff moves keep the reasons (L1)
+
+
+def test_holding_a_ballot_sets_staff_review_but_keeps_an_earlier_reason(admin_client):
+    counted = make_ballot(phone="+966550000081", solved=True, status="counted")
+    already = make_ballot(
+        phone="+966550000082", solved=True, status="held", held_reason="datacenter"
+    )
+    bulk(admin_client, "mark_held", counted, already)
+    counted.refresh_from_db()
+    already.refresh_from_db()
+    assert (counted.status, counted.held_reason) == ("held", "staff_review")
+    assert (already.status, already.held_reason) == ("held", "datacenter")  # history kept
+
+
+def test_leaving_invalidated_clears_the_invalidation_but_counting_keeps_held_reason(
+    admin_client, django_user_model
+):
+    staff = django_user_model.objects.get(username="admin")
+    back_to_counted = make_ballot(
+        phone="+966550000083",
+        solved=True,
+        status="invalidated",
+        invalidated_reason="staff_bulk",
+        invalidated_by=staff,
+        held_reason="datacenter",
+    )
+    back_to_held = make_ballot(
+        phone="+966550000084",
+        solved=True,
+        status="invalidated",
+        invalidated_reason="staff_bulk",
+        invalidated_by=staff,
+    )
+    held_stays = make_ballot(
+        phone="+966550000085", solved=True, status="held", held_reason="ip_burst"
+    )
+
+    bulk(admin_client, "mark_counted", back_to_counted, held_stays)
+    bulk(admin_client, "mark_held", back_to_held)
+
+    for row in (back_to_counted, back_to_held, held_stays):
+        row.refresh_from_db()
+    assert back_to_counted.status == "counted"
+    assert (back_to_counted.invalidated_reason, back_to_counted.invalidated_by) == ("", None)
+    assert back_to_counted.held_reason == "datacenter"  # history of why it was once held
+    assert back_to_held.status == "held"
+    assert (back_to_held.invalidated_reason, back_to_held.invalidated_by) == ("", None)
+    assert back_to_held.held_reason == "staff_review"
+    assert held_stays.status == "counted" and held_stays.held_reason == "ip_burst"
+    # the audit rows keep the history of the moves
+    assert audit_rows("ballot.count", back_to_counted).count() == 1
+    assert audit_rows("ballot.hold", back_to_held).count() == 1
+
+
+def test_invalidating_sets_the_reason_and_the_staff_member(admin_client, django_user_model):
+    ballot = make_ballot(phone="+966550000086", solved=True, status="counted")
+    bulk(admin_client, "mark_invalidated", ballot)
+    ballot.refresh_from_db()
+    staff = django_user_model.objects.get(username="admin")
+    assert (ballot.status, ballot.invalidated_reason, ballot.invalidated_by) == (
+        "invalidated",
+        "staff_bulk",
+        staff,
+    )
+
+
+def test_a_ballot_erased_while_staff_wait_for_the_lock_is_left_alone(admin_client, monkeypatch):
+    """_bulk re-reads the row after taking the identity lock. If the person was erased in
+    the meantime (identity blanked) the row is skipped with the warning, not counted on
+    the strength of the old values."""
+    from voting import admin as ballot_admin
+
+    ballot = make_ballot(phone=PHONE_STORED, email=EMAIL, solved=False, status="held")
+    real_lock = ballot_admin.lock_identity
+
+    def lock_then_erase(phone, email):
+        real_lock(phone, email)
+        Ballot.objects.filter(pk=ballot.pk).update(voter_phone="", voter_email="")
+
+    monkeypatch.setattr(ballot_admin, "lock_identity", lock_then_erase)
+
+    _, shown = bulk(admin_client, "mark_counted", ballot)
+
+    assert any("skipped" in m and str(ballot.pk) in m for m in shown)
+    ballot.refresh_from_db()
+    assert ballot.status == Ballot.Status.HELD
+    assert not audit_rows("ballot.count", ballot).exists()

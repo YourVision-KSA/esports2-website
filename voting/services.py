@@ -4,6 +4,7 @@ Classification sets status counted/held with cheap synchronous checks only.
 HELD is a review bucket, not a rejection: the voter sees the same success page.
 """
 
+import hashlib
 import logging
 from datetime import timedelta
 
@@ -138,6 +139,54 @@ def _lock_network(ip_hash: str) -> None:
         )
 
 
+# Namespace of the per-identity advisory locks: distinct from _VOTE_LOCK_NAMESPACE, so an
+# identity key can never collide with a network key.
+_IDENTITY_LOCK_NAMESPACE = 0x69647479  # "idty"
+
+
+def _identity_lock_key(kind: str, value: str) -> int:
+    """A stable signed 32-bit key for one phone or one (lower-cased) email. hashlib, not
+    hash(): Python's hash() of a str changes per process, and every worker must derive the
+    same key for the same person."""
+    digest = hashlib.sha256(f"{kind}\0{value}".encode()).digest()
+    return int.from_bytes(digest[:4], "big", signed=True)
+
+
+def lock_identity(phone: str, email: str) -> None:
+    """Serialise everything that decides who holds a person's phone and email, until the
+    transaction ends (pg_advisory_xact_lock; call it inside transaction.atomic()).
+
+    Why: has_counted_twin() reads, then a writer counts. Without a lock, staff counting an
+    unsolved ballot and the real voter's solved ballot (or two staff, or two voters on
+    different networks) could each see "no counted twin" and both become counted. Every
+    path that can create or move a COUNTED ballot takes this lock first, then runs the
+    twin check, then writes: cast_ballot and BallotAdmin._bulk. That is what makes "at most
+    one counted ballot per phone and per email" true.
+
+    The email key comes from the database's own lower() (the unique index compares
+    Lower(email), so Python's .lower() could disagree on a few characters and leave two
+    spellings with two locks). A blank phone or email takes no lock. A rare hash collision
+    only makes two different people wait for each other.
+
+    Deadlock: a transaction takes at most these two locks (one phone key, one email key),
+    always in ascending key order, so any two transactions that need both take them in the
+    same order and cannot wait on each other in a circle (this also covers a phone key
+    that happens to equal someone else's email key). cast_ballot takes the network lock
+    BEFORE these and no path takes a network lock while holding one of these, so the
+    network -> identity order is global too."""
+    from django.db import connection
+
+    keys = set()
+    with connection.cursor() as cursor:
+        if phone:
+            keys.add(_identity_lock_key("phone", phone))
+        if email:
+            cursor.execute("SELECT lower(%s)", [email])
+            keys.add(_identity_lock_key("email", cursor.fetchone()[0]))
+        for key in sorted(keys):
+            cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", [_IDENTITY_LOCK_NAMESPACE, key])
+
+
 def cast_ballot(
     *,
     voter_token: str,
@@ -173,6 +222,11 @@ def cast_ballot(
             if turnstile_ok is not True and unsolved_ceiling_reached(ip_h):
                 log.warning("vote: unsolved-ballot ceiling reached, ballot not stored")
                 return None
+            if turnstile_ok is True:
+                # Before the twin check below and the insert (a solved ballot can become
+                # counted). Unsolved ballots are always held and never count, so they
+                # skip it and a squatter cannot make real voters queue on a lock.
+                lock_identity(voter_phone, voter_email)
             status, held_reason = classify(
                 turnstile_ok=turnstile_ok, asn=asn, ip_hash=ip_h, ua_hash=ua_h
             )

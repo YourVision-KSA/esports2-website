@@ -58,8 +58,11 @@ class Ballot(models.Model):
             # invalidated one kept the slot, a squatter would lock the real person out for
             # good and invalidating the squatter would not free it. A solved ballot HELD for
             # another reason (datacenter, burst) is still live and still blocks.
-            # Unsolved ballots are not covered here: BallotAdmin.mark_counted refuses to
-            # count one next to a counted ballot with the same identity.
+            # Unsolved ballots are not covered here, so two other places keep "at most one
+            # COUNTED ballot per phone and per email" true, both under services.lock_identity:
+            # BallotAdmin._bulk refuses to count a ballot next to a counted one with the
+            # same identity, and cast_ballot stores a solved ballot HELD (identity_counted)
+            # when staff already counted an unsolved ballot with its identity.
             # Blanks are exempt: pre-change ballots and purged rows must not collide with
             # each other.
             # Lower(): the email's local part is stored as typed but compared without
