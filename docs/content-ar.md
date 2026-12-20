@@ -75,6 +75,8 @@ Reusable card labels (KEEP): المقاعد · المنصة
 
 New cards (game names come from the DB; display names DRAFT, pending vote + owner wording):
 
+Note (2026-12-20, plain English): the 14 GAME rows below other than GAME-PUBGM match the 14 titles in `core/management/commands/seed_demo.py` `GAMES` (Arabic name exact, English name equal to the seed's `name_en` in capitals). The vote page lists whatever games the database marks as candidates, so a production database can differ from the seed. The suffix "1v1 — 16 players" is wrong for the team titles (Counter-Strike 2, Dota 2, League of Legends, Overwatch 2, Valorant): owner decision 3 in `docs/reviews/2026-12-16/README.md`. The Arabic is left unchanged here.
+
 | Key | Text | Status |
 |---|---|---|
 | GAME-RL | روكيت ليج — ROCKET LEAGUE — 1v1 — 16 لاعبًا | DRAFT |
@@ -87,7 +89,7 @@ New cards (game names come from the DB; display names DRAFT, pending vote + owne
 | GAME-LOL | ليج أوف ليجيندز — LEAGUE OF LEGENDS — 1v1 — 16 لاعبًا | DRAFT |
 | GAME-SF6 | ستريت فايتر 6 — STREET FIGHTER 6 — 1v1 — 16 لاعبًا | DRAFT |
 | GAME-FN | فورتنايت — FORTNITE — 1v1 — 16 لاعبًا | DRAFT |
-| GAME-PUBGM | ببجي موبايل — PUBG MOBILE — 1v1 — 16 لاعبًا | DRAFT |
+| GAME-PUBGM | ببجي موبايل — PUBG MOBILE — 1v1 — 16 لاعبًا | RETIRED — not on the ballot: `seed_demo.py` dropped it from its game list on 2026-12-16 (`RETIRED_SLUGS`). Kept for reference; delete the row unless the owner brings the game back |
 | GAME-OW2 | أوفرواتش 2 — OVERWATCH 2 — 1v1 — 16 لاعبًا | DRAFT |
 | GAME-SMASH | سوبر سماش برذرز — SUPER SMASH BROS. ULTIMATE — 1v1 — 16 لاعبًا | DRAFT |
 | GAME-GGST | قيلتي قير سترايف — GUILTY GEAR -STRIVE- — 1v1 — 16 لاعبًا | DRAFT |
@@ -358,7 +360,7 @@ Text is exactly what the site shows today; nothing was changed.
 | PRINT-GAMERTAG | اسم اللاعب (Gamer Tag) | DRAFT — needs owner review (print kit column header and registration-form label when the game has no player-ID label; wording from JOIN-TEXT) |
 | PRINT-GUEST-NAME | اسم الضيف | DRAFT — needs owner review (print kit: guest list column) |
 | PRINT-ORG | الجهة | DRAFT — needs owner review (print kit: guest list column; same word as STAFF-SEARCH-HINT) |
-| Seed game names | روكيت ليج · فيفا · كول أوف ديوتي · تيكن · فالورانت | candidate games (data; editable in admin) |
+| Seed game names | روكيت ليج · فيفا · كول أوف ديوتي · تيكن · فالورانت | candidate games (data; editable in admin). OUTDATED: this lists only the first five; `seed_demo.py` now seeds 14 games, the GAME-* rows above (without GAME-PUBGM). Arabic not changed here |
 | GAMES-PENDING-VOTE | تُعتمد قائمة الألعاب بعد انتهاء التصويت العام. | note under the tournaments grid · DRAFT — needs owner review (wording edited 2026-12-07) |
 | COUNTDOWN-LABEL | تنطلق الفعالية بعد | hero countdown (design rev 2) · DRAFT — needs owner review (wording edited 2026-12-07) |
 | COUNTDOWN-TBA | يُعلن التاريخ قريبًا | hero countdown, until DEC-01 |
