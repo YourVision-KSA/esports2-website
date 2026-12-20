@@ -71,6 +71,13 @@ owner sign-off (DEC-03), like the identified vote itself.
 | `test_a_clean_solved_ballot_with_no_counted_twin_is_counted` | control: an unsolved HELD twin (not counted by staff) does not hold the real voter's ballot |
 | `test_has_counted_twin_ignores_the_ballot_itself_and_blanks` | the helper excludes the given ballot and never matches a blank phone or email |
 | `test_the_twin_check_compares_email_like_the_constraint_not_like_iexact` | the check uses `Lower()` like the unique index, not `__iexact` (UPPER); locale-dependent, passes on a database without the case mapping |
+| `test_identity_lock_keys_are_stable_and_case_blind_and_skip_blanks` | `lock_identity` takes one advisory lock per non-blank identifier (read from `pg_locks`), none for blanks; keys are signed 32-bit, pinned to fixed values (not Python `hash()`), and an email in another letter case takes the same lock (database `lower()`) |
+| `test_staff_counting_while_the_real_voter_casts_leaves_one_counted_ballot` (concurrency) | the admin "count" of unsolved ballot X is paused before its commit; the real voter's solved ballot with the same phone is cast meanwhile → it waits, then is stored HELD `identity_counted`; exactly one counted ballot for the phone |
+| `test_the_real_voter_casting_while_staff_count_leaves_one_counted_ballot` (concurrency) | the other order: the voter's ballot is classified counted and paused before commit; staff count X meanwhile → X is skipped with the warning, no audit row, one counted ballot |
+| `test_a_ballot_erased_while_staff_wait_for_the_lock_is_left_alone` | `_bulk` re-reads the row after the lock; a ballot erased meanwhile is skipped, not counted on its old values |
+| `test_holding_a_ballot_sets_staff_review_but_keeps_an_earlier_reason` | "hold" sets `held_reason=staff_review`; a ballot already held for `datacenter` keeps that reason |
+| `test_leaving_invalidated_clears_the_invalidation_but_counting_keeps_held_reason` | counting or holding an invalidated ballot clears `invalidated_reason` and `invalidated_by`; counting keeps `held_reason`; one audit row per move |
+| `test_invalidating_sets_the_reason_and_the_staff_member` | control: invalidating sets `invalidated_reason=staff_bulk` and `invalidated_by` |
 
 ### Voting: small back-end items (A6)
 
