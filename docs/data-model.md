@@ -36,10 +36,10 @@ was 3).
 
 | Field | Notes |
 |---|---|
-| token_hash | **unique** — HMAC-SHA256 of the voter token; the one-ballot-per-browser rule |
-| voter_name | voter's name as typed (PII — wiped by purge_pii) |
-| voter_phone | normalized `+9665XXXXXXXX` (registration's normalize_phone); **unique where non-blank** — one vote per phone |
-| voter_email | local part as typed, domain IDNA/lower (attend form's rule); **unique on Lower() where non-blank** — one vote per email |
+| token_hash | **unique** over all ballots, whatever their status — HMAC-SHA256 of the voter token; the one-ballot-per-browser rule |
+| voter_name | voter's name as typed (PII — wiped by purge_pii and by erase_person for the matching person) |
+| voter_phone | normalized `+9665XXXXXXXX` (registration's normalize_phone); PII. **Unique only among live, solved ballots**: `uniq_ballot_voter_phone`, condition non-blank AND `turnstile_passed` AND `status` ≠ `invalidated` (migration 0005) — one vote per phone. An unsolved or invalidated ballot does not take the slot |
+| voter_email | local part as typed, domain IDNA/lower (attend form's rule); PII. **Unique on `Lower()` only among live, solved ballots**: `uniq_ballot_voter_email`, same condition as the phone (migration 0005) — one vote per email |
 | has_team | nullable bool — team question asked on every ballot (2026-12-16); NULL = the ballot pre-dates the question. Not PII: survives purge_pii |
 | team_size | nullable 2–5 — only when has_team is true |
 | status | `counted` \| `held` \| `invalidated` |
