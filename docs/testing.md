@@ -23,6 +23,73 @@ state. Flaky-proof by asserting invariants, not orderings.
 | `test_no_raw_ip_stored` | after a ballot, no column anywhere contains the request IP string |
 | `test_bulk_invalidate_audited` | admin bulk action → statuses changed + one AuditLog row per ballot with actor + reason |
 
+### Voting: the identified vote (2026-12-16)
+
+One vote per email and per phone, the voter details and the team question exist since the
+vote overhaul (PR #51). The rule that the vote is identified at all, and which of name, phone
+and email it keeps, is **pending owner sign-off (DEC-03)**; so are the rows marked so below.
+These rows are in `voting/tests/test_voting.py`.
+
+| Test | Assert |
+|---|---|
+| `test_one_ballot_per_email_case_insensitive` | same email in another letter case from a second token → `AlreadyVoted`, one ballot — pending owner sign-off (DEC-03) |
+| `test_one_ballot_per_phone` | same normalised phone from a second token → `AlreadyVoted`, one ballot — pending owner sign-off (DEC-03) |
+| `test_vote_view_end_to_end` | cookie GET then POST → counted ballot; phone stored as `+9665…`, email domain lower-cased, name stored; second POST from the same browser → still one ballot |
+| `test_vote_view_requires_voter_details` | POST without name, phone, email or consent → 400, no ballot |
+| `test_vote_view_shows_field_errors_in_arabic` | wrong phone and wrong email → 400 with `ERR_PHONE_INVALID` and `ERR_EMAIL_INVALID` in the page, the typed name still shown, no ballot |
+| `test_vote_view_rejects_second_vote_same_email` | a second browser with the same email (other phone) sees the already-voted page, still one ballot — pending owner sign-off (DEC-03) |
+| `test_team_question_required` | no answer → 400; «نعم» without size → 400; size 6 → 400; «نعم» with size 3 → stored `has_team=True`, `team_size=3` |
+| `test_team_answer_no_clears_size` | «لا» with a stray size → stored `has_team=False`, `team_size=None` |
+
+### Voting: blocking and the one-vote rule after the 2026-12-16 review (A1)
+
+`voting/tests/test_vote_blocking.py`. Turnstile is switched on in these tests and only the
+token `solved` passes; the view, form and database are real. Each fails when the matching
+part of the fix is removed (mutation table in the review report). The behaviour is pending
+owner sign-off (DEC-03), like the identified vote itself.
+
+| Test | Assert |
+|---|---|
+| `test_unsolved_squatter_does_not_lock_the_real_voter_out` (6 cases: same spelling, spaced phone and local-part case, Arabic digits and upper-case domain, full-width domain, only the phone shared, only the email shared) | an unsolved ballot with someone's phone and email is stored HELD; the real voter from another network with a solved challenge sees the success page (not VOTE-DUP) and is COUNTED |
+| `test_a_solved_ballot_that_comes_after_an_unsolved_one_is_not_hidden_by_it` | real voter first, then an unsolved probe with the same identity: the probe gets the success page and is stored HELD (no "already voted" answer for an unsolved probe); one counted ballot |
+| `test_invalidating_a_solved_squatter_frees_the_identity` (same 6 cases) | a solved ballot invalidated through the admin action frees its phone and email: the real voter is counted |
+| `test_second_solved_ballot_with_the_same_phone_is_still_refused` | second solved ballot, same phone (other email) → VOTE-DUP, one ballot |
+| `test_second_solved_ballot_with_the_same_email_in_other_case_is_still_refused` | same email in other case (other phone) → VOTE-DUP, one ballot |
+| `test_a_solved_ballot_held_for_datacenter_still_blocks_the_identity` | a solved ballot HELD for a datacenter ASN is live: second solved ballot with the same phone, or the same email in other case, → `AlreadyVoted` |
+| `test_eight_parallel_solved_ballots_for_one_identity_store_exactly_one` (concurrency; shared phone, shared email) | 8 threads, different networks, all solved → exactly one ballot stored, 7 `AlreadyVoted` |
+| `test_recounting_an_invalidated_squatter_next_to_a_live_ballot_is_skipped_with_a_warning` | bulk "count" including an invalidated ballot whose phone a live solved ballot holds → HTTP 200, one warning with the ballot id and no phone or email, that ballot unchanged and without an audit row; the other selected ballots are counted with exactly one audit row each |
+| `test_holding_an_invalidated_squatter_next_to_a_live_ballot_is_skipped_too` | the same for the "hold" action |
+| `test_a_bulk_action_with_nothing_to_skip_shows_no_warning` | control: invalidating two ballots shows no warning, two audit rows |
+| `test_counting_a_held_unsolved_ballot_is_refused_when_the_phone_is_already_counted` | held unsolved ballot, phone already on a counted ballot → refused with the warning, stays held, no audit row, one counted |
+| `test_counting_an_unsolved_ballot_is_refused_when_the_email_is_counted_in_other_case` | same for the email in another letter case |
+| `test_counting_an_invalidated_unsolved_ballot_checks_the_twin_too` | an invalidated unsolved ballot is refused the same way |
+| `test_counting_a_held_unsolved_ballot_without_a_counted_twin_works` | control: a HELD twin, an invalidated twin and blank identities do not block; counted with one audit row each |
+| `test_two_unsolved_twins_selected_together_count_only_the_first` | two unsolved ballots of one person selected together → the older is counted, the other stays held, one warning, one counted ballot |
+| `test_already_counted_ballot_selected_again_is_not_refused` | control: counting a counted ballot again shows no warning |
+| `test_a_solved_ballot_after_staff_counted_an_unsolved_one_is_held_for_staff` (same phone; same email in other case) | after staff count an unsolved ballot, the real voter's solved ballot is stored HELD with reason `identity_counted`, sees the success page, exactly one counted ballot remains; staff cannot count it next to the other |
+| `test_a_counted_solved_twin_still_raises_already_voted_not_a_held_row` | control: against a counted solved ballot the second solved ballot is still VOTE-DUP and stores nothing |
+| `test_a_clean_solved_ballot_with_no_counted_twin_is_counted` | control: an unsolved HELD twin (not counted by staff) does not hold the real voter's ballot |
+| `test_has_counted_twin_ignores_the_ballot_itself_and_blanks` | the helper excludes the given ballot and never matches a blank phone or email |
+| `test_the_twin_check_compares_email_like_the_constraint_not_like_iexact` | the check uses `Lower()` like the unique index, not `__iexact` (UPPER); locale-dependent, passes on a database without the case mapping |
+
+### Voting: small back-end items (A6)
+
+`voting/tests/test_vote_small_items.py`.
+
+| Test | Assert |
+|---|---|
+| `test_a_bad_phone_with_valid_ticks_does_not_call_turnstile` | valid game, invalid phone → 400, `ERR_PHONE_INVALID` shown, `core.turnstile.verify` not called, no ballot |
+| `test_control_a_valid_ballot_calls_turnstile_exactly_once` | a valid ballot calls it exactly once with the posted token and is counted |
+| `test_the_setting_is_one_and_the_check_is_silent` | `CHOICES_PER_BALLOT == 1` and no `voting.E001` |
+| `test_any_other_value_fails_the_system_check` (2, 0, 3, "1", None) | `override_settings` → exactly one Error `voting.E001` |
+| `test_manage_py_check_refuses_to_pass_with_another_value` | `manage.py check` raises `SystemCheckError` with `CHOICES_PER_BALLOT=2`, passes with 1 |
+| `test_the_check_is_registered_with_django` | the check function is in Django's registry (voting/apps.py `ready()` imports it) |
+| `test_superuser_can_filter_ballots_by_team_answer_and_size` | the ballot list offers `has_team` (Unknown for pre-question ballots) and `team_size`; each filter returns exactly the matching ballots |
+| `test_supervisor_is_not_offered_the_team_filters_and_cannot_use_them_in_the_url` | supervisor's ballot list shows no `has_team`/`team_size` (status filter still offered); those lookups typed into the URL answer 400 |
+| `test_vote_report_counts_the_team_question_over_counted_ballots_only` | `vote_report` prints yes (per team size 2–5), no, unanswered over COUNTED ballots; held and invalidated ballots are not counted |
+| `test_vote_report_with_no_ballots_prints_zero_team_lines` | zeros, no error |
+| `test_vote_report_lists_held_ballots_by_reason` | "Held ballots by reason" lists each reason with its count |
+
 ## Registration (the seat race)
 
 | Test | Assert |
@@ -219,7 +286,7 @@ All of these fail on `main` and pass on `feat/privacy-erasure`.
 | `voting/tests/test_notice_gate.py::test_vote_post_is_refused_and_stores_nothing` | notice incomplete → POST 403 + closed page, no ballot, no cookie |
 | `voting/tests/test_notice_gate.py::test_home_has_no_vote_links_while_the_gate_keeps_the_vote_closed` | no `/vote/` link on the home page while the vote is gated (`vote_open`) |
 | `voting/tests/test_notice_gate.py::test_results_pages_do_not_depend_on_the_notice` | `/vote/results/` and the post-close `/vote/` totals stay as they were |
-| `core/tests/test_erase_person.py` (24 tests) | `erase_person`: report-only without `--yes`, output free of personal data, exactly one selector, phone normalised like the forms; player anonymised and nobody else touched; old manage link and badge token dead; phone free and not inherited; seat released before the draw; after the draw the bracket, JSON and print sheet still render with `player-<id>` and a played match keeps its winner; invitations with the same phone scrubbed, tokens dead, checked-in keeps status; outbox deleted, shared address keeps the other person's queued mail; attempts deleted; typed reasons blanked for them only; admin history; exactly one personal-data-free audit row; idempotent; every phase |
+| `core/tests/test_erase_person.py` (39 tests) | `erase_person`: report-only without `--yes`, output free of personal data, exactly one selector, phone normalised like the forms; player anonymised and nobody else touched; old manage link and badge token dead; phone free and not inherited; seat released before the draw; after the draw the bracket, JSON and print sheet still render with `player-<id>` and a played match keeps its winner; invitations with the same phone scrubbed, tokens dead, checked-in keeps status; outbox deleted, shared address keeps the other person's queued mail; attempts deleted; typed reasons blanked for them only; admin history; exactly one personal-data-free audit row; idempotent; every phase; **the vote (2026-12-16 review, A3):** the ballot is erased by `--phone` in another spelling, by `--email` in other case with an upper-case or full-width domain, and by the player's or invitation's phone; a person known only from a ballot is erased, a second run finds nothing and logs nothing; `--email` and `--phone` each match their own field only, `--email` does not touch players; an invalid `--email` is a `CommandError`; name, phone and email blanked while status, choices, team answer, hashes, ASN, signals, reasons and `created_at` stay field by field; `tally()` identical before and after; another person's ballot untouched; report-only changes nothing; report and the `person.erase` audit row carry the ballot count and ids and no phone, email or name; the email rule is the vote form's (`voting.forms.normalize_email`); email compared with `Lower()`, not `__iexact` |
 | `core/tests/test_retention_review.py::test_purge_blanks_typed_reasons_but_keeps_the_audit_rows` | `purge_pii` blanks `reason` in audit rows, keeps the rows, actor, action, object id |
 | `core/tests/test_retention_review.py::test_a_failed_email_loses_its_body_at_the_final_failure` | a mail that reaches `failed` keeps recipient and subject, loses its body |
 | `core/tests/test_retention_review.py::test_a_retried_row_with_a_cleared_body_is_not_sent_empty` | the admin "retry" on a cleared row fails again instead of sending an empty mail |
