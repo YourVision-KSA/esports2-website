@@ -134,12 +134,24 @@ is cleared or expires.
 
 Admin rules (`BallotAdmin`, voting/admin.py). The bulk actions count, hold and invalidate each
 ballot in its own transaction, update and audit it separately, and skip a ballot whose
-change would clash with another live ballot (for example reinstating an invalidated ballot
-whose phone has voted since), with a warning. "Mark counted" also refuses a ballot whose phone
-or email already belongs to a counted ballot. The constraints do not see an unsolved ballot, so
-a counted unsolved ballot (one that staff counted) is outside them. `cast_ballot` closes that gap: if a counted ballot already has the same non-blank
-phone or email, the new ballot is stored held with reason `identity_counted` instead of counted.
-Together these give at most one counted ballot per phone and per email.
+change would clash with another ballot that already holds the phone or email (for example
+reinstating an invalidated ballot whose phone has voted since), with one warning that names
+the ballot ids. "Mark counted" also refuses a ballot whose phone or email already belongs to a
+counted ballot. The constraints do not see an unsolved ballot, so a counted unsolved ballot
+(one that staff counted) is outside them. `cast_ballot` closes that gap: if a counted ballot
+already has the same non-blank phone or email, the new ballot is stored held with reason
+`identity_counted` instead of counted.
+
+Both writers take the same per-person lock first (`services.lock_identity`: a Postgres
+advisory lock on the phone and one on the lower-cased email, in ascending key order), then run
+the counted-twin check, then write; the admin also re-reads the row after the lock. So a
+voter and a staff member, two staff members, or two voters can never both pass the check for
+one person, and there is at most one counted ballot per phone and per email.
+
+Staff moves keep the reasons straight: holding a ballot sets `held_reason` to `staff_review`
+(a ballot that was already held keeps its original reason); counting keeps `held_reason` as
+the history of why it was held; leaving `invalidated` clears `invalidated_reason` and
+`invalidated_by`. The audit rows keep every move.
 
 ## Rate limiting (defense in depth)
 
@@ -170,8 +182,9 @@ invalidation records reason + actor.
 ## Process rules (owner commitments)
 
 1. **Publish the counting rules on `/vote/` BEFORE opening**: one vote per person (the form
-   asks name, phone and email; a second ballot with the same phone or email is refused, and
-   a second ballot from the same browser is refused too); automated or suspicious ballots
+   asks name, phone and email; a second solved ballot with the same phone or email is
+   refused, an unsolved one is stored held and sees the normal success page, and a second
+   ballot from the same browser is refused too); automated or suspicious ballots
    are held and may be excluded; the organizer's decision is final; the result is advisory
    input to game selection. (Arabic text: content-ar.md → VOTE-RULES, DRAFT; it already says
    one vote per person.)
@@ -229,7 +242,9 @@ Rules for the hashes and cookies:
   someone else's phone and email, which then makes the real person's own ballot hit the
   "already voted" page until staff invalidate the first one; or one person casting many
   ballots with invented phones and emails. The phone must be a valid Saudi mobile number and
-  the email only has to look like one.
+  the email only has to look like one. The email limit is also weak in itself: plus-addressing
+  (`name+1@gmail.com`) and Gmail's ignored dots deliver to one inbox under many spellings, and
+  the rule compares the typed spelling (case-blind). The phone is the stronger limit.
 - The "already voted" page tells a visitor who solved the challenge that a phone or email has
   voted (open decision, A7, above).
 - **Organized real-person campaigns are indistinguishable from popularity** — arguably

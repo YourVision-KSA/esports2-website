@@ -94,7 +94,8 @@ assumption).
   suggested 8 (DEC-07).
 - Vote: open to everyone, **advisory** result. One game per ballot. The voter types name,
   phone and email and answers «هل لديك فريق؟» (yes: team size 2–5); one vote per person
-  (a second ballot with the same phone or email is refused) and one per browser. The identity
+  (a second solved ballot with the same phone or email is refused; an unsolved one is stored
+  held and sees the normal success page) and one per browser. The identity
   is **not verified**. The identified ballot is pending owner sign-off (DEC-03). Anti-abuse
   per docs/voting.md. Counting rules published before the vote opens.
 - Event rules shown on site (keep Arabic text verbatim from docs/content-ar.md): arrive 15

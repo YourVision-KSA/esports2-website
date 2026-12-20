@@ -319,14 +319,15 @@ no vote buttons, whatever the SiteConfig dates say.
 (each change is audit-logged). The phone and email on a ballot are typed, not verified, so
 the one-vote rule works like this: only a **solved**, **not invalidated** ballot holds a
 phone or email, and an unsolved ballot never does. Invalidating a ballot frees its identity.
-"Count" and "Hold" **skip** a ballot that would put two live ballots on one person (a yellow
-warning names how many and their ids; nothing changes for them). "Count" also refuses a
+"Count" and "Hold" **skip** a ballot whose phone or email another ballot already holds (a
+yellow warning names how many and their ids; nothing changes for them). "Count" also refuses a
 held unsolved ballot whose phone or email is already on a **counted** ballot. A solved ballot
 that arrives after staff counted an unsolved one with its phone or email is stored held with
 reason `identity_counted`: decide which of the two stays (invalidate the other). The filter
 `has_team` / `team_size` is for superusers; `vote_report` shows the held ballots by reason and
 the team question over counted ballots. Two staff counting the same person's two ballots in
-the same second could both succeed (no lock): invalidate one.
+the same second cannot both succeed: the identity lock (docs/voting.md) makes the second one
+see the first.
 
 **Registration launch day:** seat race tests green on the deployed revision (run once against
 staging); waitlist cap set; **`python manage.py check_privacy` prints "complete"** — while
@@ -465,6 +466,14 @@ work for `--phone`. A person who only voted has no Player or Invitation: use the
 (`--phone`) or the email they typed on the vote form (`--email`, any letter case; the
 domain may be typed in capitals or full-width, the command applies the same rule as the
 form). `--email` finds ballots only; it does not look up players or invitations by email.
+**Two limits to know before you run it:**
+- `--phone`, `--player-id` and `--invitation-id` find ballots by the person's **phone** only.
+  If the person also gave an email (on the vote form, or on the registration or badge), run
+  `--email <address>` as well, or the ballot cast with that email and another phone stays.
+- `--phone` blanks the **whole** ballot, including an email that may belong to someone else
+  (a ballot is typed, not verified: it can carry the requester's phone and another person's
+  email). That email's slot is then free too, so the other person could vote again. Look at
+  the report's ballot count first; if it is not what you expect, stop and ask the owner.
 
 **3. Report, then do it.** Run as a Cloud Run job (same image, same way as `purge_pii`):
 

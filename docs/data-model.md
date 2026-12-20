@@ -29,8 +29,9 @@ Registration and brackets exist only for `confirmed` games.
 
 One ballot per voter token **and per person** (2026-12-16 vote redefinition, Hussein:
 the voter enters name, phone and email; one vote each, one game only). Choices per
-ballot = `CHOICES_PER_BALLOT` setting (DEC-03; provisionally 1 since 2026-12-16,
-was 3).
+ballot = `CHOICES_PER_BALLOT` setting (DEC-03): a constant 1 since 2026-12-16 (was 3),
+not an environment setting; the system check `voting.E001` refuses to start otherwise,
+because the page only renders radio buttons.
 
 **Ballot**
 
@@ -53,7 +54,11 @@ was 3).
 **BallotChoice**: ballot FK, game FK, `unique(ballot, game)`. App validates count ==
 CHOICES_PER_BALLOT and games are `candidate`.
 
-State machine: `counted ↔ held` (staff review, logged) → `invalidated` (terminal, logged).
+State machine: `counted ↔ held ↔ invalidated`. Every move is a staff action in the admin and
+audit-logged; a ballot is never deleted. Moving a ballot back out of `invalidated` (or into
+`counted`) is subject to the one-vote rule: the action skips it, with a warning, if another
+ballot already holds its phone or email (voting/admin.py, docs/voting.md → one vote per
+person).
 Tallies are computed queries over `status=counted` — never stored counters.
 
 ## Player + Registration (registration)
