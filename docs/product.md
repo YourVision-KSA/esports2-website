@@ -104,6 +104,27 @@ assumption).
 - Collected: player full name, Saudi phone, per-game player ID(s), optional email; VIP name +
   contact; attendance registrants (visitor/booth, 2026-12-09): name, Saudi phone, email,
   org/booth name; voter signal hashes (HMAC of IP/UA — never raw). **No national/iqama ID** (A6).
+- Voters (identified ballot, 2026-12-16, pending DEC-03): full name, Saudi phone, email, the
+  required consent tick, «هل لديك فريق؟» and, on yes, the team size (2–5). All stored on the
+  `Ballot` row together with the chosen game (`BallotChoice`), so the choice is linked to the
+  person until the identity is wiped. Also on the row: token/IP/UA HMAC hashes, the ASN, a
+  `signals` JSON (held reason only), status, Turnstile result, `created_at`. No separate
+  consent timestamp (unlike `Player.consent_at` / `Invitation.consent_at`).
+  - Purpose: one vote per phone and per email (partial unique constraints). Neither is
+    verified (no OTP, no email link) and nothing is sent to the voter; the vote stays
+    advisory. The team answer feeds the organisers' planning. The consent tick uses its own
+    label, VOTE-CONSENT (one stated purpose), not REG-CONSENT.
+  - Who sees it: name, phone, email and the team answer are superuser-only in the admin;
+    the supervisor sees status, reasons, timestamps and choices (`SupervisorSafeMixin`). No
+    ballot export.
+  - Retention today: `strip_vote_signals` nulls `signals` 14 days after close; `purge_pii`
+    blanks name, phone and email at the end-of-life deadline (the same as players); choices,
+    team answer, status and hashes stay, and the hashes become unlinkable when
+    `SIGNALS_SALT` is deleted. Open: blank the identity 14 days after close instead (A4,
+    owner decision).
+  - Erasure of one voter: `erase_person` does **not** cover ballots yet (A3, in progress on
+    another branch). The notice row PRIVACY-S8-P4 already describes the behaviour after A3,
+    so the notice change must not ship before A3 merges.
 - Exact registration fields: DEC-08. Under-18 policy and guardian consent: DEC-09.
 - Controller (Your Vision vs. university): UNKNOWN — being confirmed. Privacy notice +
   retention period (suggest 30–90 days post-event) must be live before registration opens.

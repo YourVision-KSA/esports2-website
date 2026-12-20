@@ -11,10 +11,11 @@ from core.content import CONTENT
 from .models import normalize_phone
 
 
-def _consent_label():
-    """REG-CONSENT exactly as written, with «سياسة الخصوصية» linked to /privacy/
-    (new tab, so a half-filled form is not lost)."""
-    text, link = CONTENT["REG_CONSENT"], CONTENT["PRIVACY_TITLE"]
+def _consent_label(key: str = "REG_CONSENT"):
+    """The consent text (REG-CONSENT, or VOTE-CONSENT on the vote form) exactly as
+    written, with «سياسة الخصوصية» linked to /privacy/ (new tab, so a half-filled form
+    is not lost)."""
+    text, link = CONTENT[key], CONTENT["PRIVACY_TITLE"]
     if link not in text:
         return text
     before, after = text.split(link, 1)

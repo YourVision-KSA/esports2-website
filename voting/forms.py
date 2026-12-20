@@ -23,7 +23,10 @@ class VoterForm(forms.Form):
     # Required here (unlike registration): the email is one of the two one-vote-per-person
     # keys. max_length matches the 254-char DB column (review 2026-12-09).
     email = forms.EmailField(max_length=254, label=CONTENT["VOTE_FIELD_EMAIL"])
-    consent = forms.BooleanField(label=CONTENT["REG_CONSENT"])
+    # VOTE-CONSENT, not REG-CONSENT: consent must name its purpose (PDPL Implementing
+    # Regulation art. 11(1)(b)), and the vote's purpose is one vote per person, not
+    # "organising the event" (privacy review 2026-12-20, task A2).
+    consent = forms.BooleanField(label=CONTENT["VOTE_CONSENT"])
     # Team question (2026-12-16, asked on every ballot). team_size is required=False
     # at the field level because it is only required after «نعم» — clean() below
     # enforces that. Values map to Ballot.has_team/team_size in clean().
@@ -49,7 +52,7 @@ class VoterForm(forms.Form):
             _arabic_errors(field)
         self.fields["email"].error_messages["invalid"] = CONTENT["ERR_EMAIL_INVALID"]
         self.fields["consent"].error_messages["required"] = CONTENT["ERR_CONSENT_REQUIRED"]
-        self.fields["consent"].label = _consent_label()
+        self.fields["consent"].label = _consent_label("VOTE_CONSENT")
         self.fields["consent"].label_suffix = ""
 
     def clean_phone(self):
